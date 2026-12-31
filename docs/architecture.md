@@ -7,7 +7,7 @@ O PixelMarket é um monorepo com duas aplicações executáveis de forma indepen
 - `client/` — loja no navegador construída com React 19, TypeScript, Vite, React Router e Tailwind CSS.
 - `server/` — API HTTP em Node.js construída com Express, TypeScript, Zod, Mongoose/MongoDB e Swagger UI, incluindo um módulo de pagamentos baseado em provedores (adaptador local `mock` e adaptador de staging Juntos Se Faz).
 
-Os npm workspaces oferecem uma única instalação e um conjunto de comandos na raiz sem acoplar as aplicações em tempo de execução. Não existe pacote compartilhado entre elas; cada aplicação é dona de suas dependências, configuração, arquivos de ambiente e saída de build. O cliente fala com o servidor somente pela API HTTP pública configurada em `VITE_API_URL`.
+Os npm workspaces oferecem uma única instalação e um conjunto de comandos na raiz sem acoplar as aplicações em tempo de execução. Não existe pacote compartilhado entre elas; cada aplicação é responsável por suas dependências, configuração, arquivos de ambiente e saída de compilação. O cliente fala com o servidor somente pela API HTTP pública configurada em `VITE_API_URL`.
 
 ## Estrutura do frontend
 
@@ -17,8 +17,8 @@ client/src/
 │   ├── BrandMark.tsx            # Marca usada no cabeçalho e no rodapé
 │   ├── SiteHeader.tsx           # Cabeçalho responsivo e navegação
 │   ├── SiteFooter.tsx           # Navegação do rodapé
-│   ├── SiteLayout.tsx           # Estrutura com skip link, cabeçalho, main e rodapé
-│   ├── ProductCard.tsx          # Card do catálogo com imagem, nome, descrição e preço formatado
+│   ├── SiteLayout.tsx           # Estrutura com link de salto, cabeçalho, conteúdo principal e rodapé
+│   ├── ProductCard.tsx          # Cartão do catálogo com imagem, nome, descrição e preço formatado
 │   ├── ProductGridSkeleton.tsx  # Esqueleto de carregamento do catálogo
 │   ├── FeedbackPanel.tsx        # Painel compartilhado de vazio/erro com ações
 │   ├── StatusBadge.tsx          # Pílula de status do pedido/pagamento
@@ -27,7 +27,7 @@ client/src/
 ├── hooks/
 │   ├── useProducts.ts           # Busca do catálogo com carregamento/erro/recarga
 │   ├── useProduct.ts            # Busca de um produto com carregamento/erro/recarga
-│   ├── useCheckoutSubmission.ts # Criação de pedido, início de pagamento, retry e bloqueio de duplicidade
+│   ├── useCheckoutSubmission.ts # Criação de pedido, início de pagamento, nova tentativa e bloqueio de duplicidade
 │   └── useOrderStatus.ts        # Busca paralela de pedido + pagamentos com erros independentes
 ├── pages/
 │   ├── StorefrontPage.tsx       # /
@@ -36,7 +36,7 @@ client/src/
 │   ├── OrderStatusPage.tsx      # /orders/:orderId
 │   └── NotFoundPage.tsx         # *
 ├── services/
-│   ├── apiClient.ts             # Wrapper central de fetch, URL base e ApiError
+│   ├── apiClient.ts             # Envoltório central de fetch, URL base e ApiError
 │   ├── productsApi.ts           # GET /api/products, GET /api/products/:id
 │   ├── ordersApi.ts             # POST /api/orders, GET /api/orders/:id
 │   └── paymentsApi.ts           # POST /api/payments, GET /api/payments?orderId=
@@ -49,15 +49,15 @@ client/src/
 │   ├── status.ts                # Metadados de apresentação para todos os status
 │   └── styles.ts                # Classes compartilhadas de botões e links
 ├── App.tsx                      # Tabela de rotas do React Router
-├── main.tsx                     # Bootstrap com BrowserRouter
+├── main.tsx                     # Inicialização com BrowserRouter
 └── index.css                    # Tokens de tema do Tailwind v4, fontes e estilos base
 ```
 
 ### Estado e fluxo de dados
 
 - O roteamento usa React Router com uma única rota de layout (`SiteLayout`) e rotas no cliente para catálogo, detalhe do produto, checkout, status do pedido e não encontrado.
-- Não há Redux/Zustand nem store global. O estado vive em componentes e hooks locais. Páginas com parâmetro de rota montam uma view interna com `key` para reiniciar o estado quando o ID da rota muda.
-- Todas as chamadas HTTP passam por `request<T>()` em `services/apiClient.ts`, que resolve `VITE_API_URL` (com `http://localhost:5000` como fallback), desembrulha o envelope `{ data }`, converte envelopes de erro da API em `ApiError` (`status`, `code`, `message`, `details`) e transforma erros de rede ou respostas malformadas em erros tipados. Nenhuma página chama `fetch` diretamente.
+- Não há Redux/Zustand nem estado global compartilhado. O estado vive em componentes e hooks locais. Páginas com parâmetro de rota montam uma visão interna com `key` para reiniciar o estado quando o ID da rota muda.
+- Todas as chamadas HTTP passam por `request<T>()` em `services/apiClient.ts`, que resolve `VITE_API_URL` (com `http://localhost:5000` como valor padrão), desembrulha o envelope `{ data }`, converte envelopes de erro da API em `ApiError` (`status`, `code`, `message`, `details`) e transforma erros de rede ou respostas malformadas em erros tipados. Nenhuma página chama `fetch` diretamente.
 - Os hooks controlam carregamento, erro e recarga. `useOrderStatus` busca o pedido e seus pagamentos em paralelo e mantém estados de erro independentes, para que os detalhes do pedido continuem visíveis se a consulta de pagamentos falhar.
 - Painéis específicos de rota usam `role="status"` para carregamento e `role="alert"` para erros. Erros de formulário usam `aria-invalid`, `aria-describedby` e gerenciamento de foco; os controles têm rótulos associados.
 - A interface do usuário está em pt-BR. Valores monetários usam `Intl.NumberFormat('pt-BR')` e datas usam `Intl.DateTimeFormat('pt-BR')`; os códigos, contratos, nomes de campos e valores de status da API permanecem técnicos e estáveis.
@@ -73,62 +73,62 @@ client/src/
 7. `409 PAYMENT_ALREADY_EXISTS` significa que já existe um pagamento ativo para o pedido, então o cliente navega para a página de status em vez de tratar isso como erro fatal de checkout.
 8. No sucesso do início do pagamento (`201`, inclusive quando o provedor informa imediatamente pending, processing, approved, rejected ou failed), a página navega para `/orders/:orderId`. O ID do pedido vem da resposta da API; nenhum dado de pedido ou cliente é armazenado no navegador.
 
-O frontend nunca calcula nem confia em um preço de checkout, nunca simula pagamento bem-sucedido, nunca exibe dados de staging/mock como confirmação de pagamento real e nunca marca pedido ou pagamento como aprovado. A página de status apenas reflete status e metadados seguros do provedor retornados pela API e oferece uma ação de atualização manual; não existe controle de alteração de status nem polling automático do staging.
+O frontend nunca calcula nem confia em um preço de checkout, nunca simula pagamento bem-sucedido, nunca exibe dados de staging/mock como confirmação de pagamento real e nunca marca pedido ou pagamento como aprovado. A página de status apenas reflete status e metadados seguros do provedor retornados pela API e oferece uma ação de atualização manual; não existe controle de alteração de status nem consulta automática periódica ao staging.
 
 ### Sistema visual
 
 - Tokens de tema do Tailwind CSS v4 em `client/src/index.css`: neutros creme `paper`, `surface` e `paper-deep`; texto `ink` e `ink-soft`; bordas `line`; laranja queimado `accent`/`accent-strong`; e tons `success`/`info`/`warning`/`danger` com variantes suaves.
-- Tipografia combina Instrument Serif (títulos de destaque) com DM Sans (corpo/UI), carregadas em `client/index.html` com fallbacks de sistema.
-- Tokens compartilhados de botão/link em `utilities/styles.ts` e componentes reutilizáveis `StatusBadge`, `FeedbackPanel` e esqueletos mantêm espaçamento, anéis de foco e estados desabilitados consistentes.
-- `PaymentStatusPanel` mostra valor, provedor, ambiente e referência do pagamento, um aviso de simulação com `role="note"` para pagamentos de staging/mock e uma seção PIX para pagamentos em andamento. Códigos PIX são exibidos como simulados e não pagáveis quando o pagamento/ambiente é simulado ou `instructions.payable` é falso; instruções ausentes mostram uma mensagem de fallback calma e pagamentos terminais nunca exibem PIX. Descrições de status simulado evitam afirmar confirmação de pagamento real.
-- Os layouts são mobile-first, com grades responsivas, resumos de checkout/pedido fixos em telas grandes, alternativas de movimento reduzido para animações de pulso/girar/transformação e landmarks semânticos.
+- Tipografia combina Instrument Serif (títulos de destaque) com DM Sans (corpo e interface), carregadas em `client/index.html` com fontes alternativas do sistema.
+- Tokens compartilhados de botão e link em `utilities/styles.ts` e componentes reutilizáveis `StatusBadge`, `FeedbackPanel` e esqueletos mantêm espaçamento, anéis de foco e estados desabilitados consistentes.
+- `PaymentStatusPanel` mostra valor, provedor, ambiente e referência do pagamento, um aviso de simulação com `role="note"` para pagamentos de staging/mock e uma seção PIX para pagamentos em andamento. Códigos PIX são exibidos como simulados e não pagáveis quando o pagamento/ambiente é simulado ou `instructions.payable` é falso; instruções ausentes exibem uma mensagem alternativa discreta, e pagamentos terminais nunca exibem PIX. Descrições de status simulado evitam afirmar confirmação de pagamento real.
+- Os layouts são mobile-first (primeiro para dispositivos móveis), com grades responsivas, resumos de checkout e pedido fixos em telas grandes, alternativas de movimento reduzido para animações de pulso, giro e transformação, e marcos semânticos de acessibilidade.
 
 ## Estrutura do backend
 
 ```text
 server/
 ├── src/
-│   ├── app.ts                         # Montagem do Express, CORS, docs, 404 e middleware de erros
-│   ├── index.ts                       # Conectar DB -> inicializar models -> ouvir; encerramento gracioso
+│   ├── app.ts                         # Montagem do Express, CORS, documentação, 404 e middleware de erros
+│   ├── index.ts                       # Conectar ao banco -> inicializar modelos -> ouvir; encerramento gracioso
 │   ├── common/
 │   │   ├── errors.ts                  # AppError e contrato de resposta de erro
-│   │   ├── validation.ts              # Schemas de ObjectId/moeda e parsing Zod de body/params/query
+│   │   ├── validation.ts              # Schemas de ObjectId/moeda e validação Zod de corpo/parâmetros/consulta
 │   │   └── middleware/error-handler.ts
 │   ├── config/
 │   │   ├── env.ts                     # Carregamento com dotenv + validação Zod
-│   │   ├── database.ts                # Helpers isolados de conectar/desconectar/ping
-│   │   └── model-initialization.ts    # Inicialização explícita de collections + índices
+│   │   ├── database.ts                # Funções isoladas de conectar/desconectar/ping
+│   │   └── model-initialization.ts    # Inicialização explícita de coleções + índices
 │   ├── docs/openapi.ts                # Documento OpenAPI 3.0 em pt-BR
 │   ├── modules/
 │   │   ├── health/health.routes.ts
-│   │   ├── products/                  # model, serviço, rotas e dados de seed
+│   │   ├── products/                  # model, serviço, rotas e dados iniciais (seed)
 │   │   ├── orders/                    # model, schemas Zod, serviço, rotas
 │   │   └── payments/                  # model, schemas, serviço, rotas
-│   │       └── providers/             # Contrato PaymentProvider, adaptadores mock e Juntos Se Faz, factory
+│   │       └── providers/             # Contrato PaymentProvider, adaptadores mock e Juntos Se Faz, fábrica
 │   └── scripts/seed-products.ts
-├── tests/                             # Setup Vitest, suítes Supertest e schemas de resposta
-├── tsconfig.json                      # Type-check de src + tests + config do vitest (noEmit)
-├── tsconfig.build.json                # Build de produção apenas de src -> dist/
+├── tests/                             # Configuração do Vitest, suítes Supertest e schemas de resposta
+├── tsconfig.json                      # Verificação de tipos de src + tests + configuração do vitest (noEmit)
+├── tsconfig.build.json                # Compilação de produção apenas de src -> dist/
 └── vitest.config.ts
 ```
 
-O `app` Express fica separado do ponto de entrada do listener para que o Supertest possa exercitá-lo sem abrir porta. Os controllers permanecem como handlers finos; cada módulo é dono do seu model Mongoose, schemas Zod de entrada, lógica de serviço e serializadores DTO explícitos (`_id` -> `id`, `Date` -> string ISO).
+O `app` Express fica separado do ponto de entrada que inicia o servidor HTTP para que o Supertest possa exercitá-lo sem abrir porta. Os controladores permanecem como manipuladores finos; cada módulo é responsável pelo seu modelo Mongoose, schemas Zod de entrada, lógica de serviço e serializadores DTO explícitos (`_id` -> `id`, `Date` -> string ISO).
 
 ## Ciclo de vida do banco de dados
 
-- `src/config/env.ts` é a única fonte de configuração validada (`NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `PAYMENT_PROVIDER`, `JUNTOS_SEFAZ_API_TOKEN` opcional e `JUNTOS_SEFAZ_TIMEOUT_MS`). `PAYMENT_PROVIDER` tem padrão `mock`; selecionar `juntos-se-faz` sem token não vazio falha a validação no carregamento do módulo, antes de o servidor conectar ou ouvir. O token é exclusivo do servidor e nunca é logado nem exposto ao navegador.
+- `src/config/env.ts` é a única fonte de configuração validada (`NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `PAYMENT_PROVIDER`, `JUNTOS_SEFAZ_API_TOKEN` opcional e `JUNTOS_SEFAZ_TIMEOUT_MS`). `PAYMENT_PROVIDER` tem padrão `mock`; selecionar `juntos-se-faz` sem token não vazio falha a validação no carregamento do módulo, antes de o servidor conectar ou ouvir. O token é exclusivo do servidor e nunca é registrado em log nem exposto ao navegador.
 - `src/config/database.ts` isola toda a lógica de conexão:
-  - `connectDatabase(uri)` abre a conexão Mongoose padrão com timeout de seleção de servidor de 5 segundos.
+  - `connectDatabase(uri)` abre a conexão Mongoose padrão com tempo limite de seleção de servidor de 5 segundos.
   - `disconnectDatabase()` fecha a conexão com segurança, inclusive em chamadas repetidas.
   - `pingDatabase()` executa `admin().ping()` apenas quando conectado e retorna `false` em falha.
   - `bufferCommands` é desativado para que consultas falhem rapidamente em vez de ficar penduradas enquanto desconectado.
-- Os models definem `autoCreate: false` e `autoIndex: false`, então importar um model nunca acessa o banco. `initializeModels()` cria collections e garante índices explicitamente após uma conexão bem-sucedida.
-- `src/index.ts` conecta e inicializa os models **antes** de `app.listen()`. Falhas de inicialização registram uma mensagem concisa e encerram com código 1; o servidor nunca inicia silenciosamente desconectado. `SIGINT`/`SIGTERM` fecham o servidor HTTP e depois desconectam o MongoDB.
-- `npm run seed` usa o mesmo caminho de conexão e inicialização de models antes de inserir os produtos.
+- Os modelos definem `autoCreate: false` e `autoIndex: false`, então importar um modelo nunca acessa o banco. `initializeModels()` cria coleções e garante índices explicitamente após uma conexão bem-sucedida.
+- `src/index.ts` conecta e inicializa os modelos **antes** de `app.listen()`. Falhas de inicialização registram uma mensagem concisa e encerram com código 1; o servidor nunca inicia silenciosamente desconectado. `SIGINT`/`SIGTERM` fecham o servidor HTTP e depois desconectam o MongoDB.
+- `npm run seed` usa o mesmo caminho de conexão e inicialização de modelos antes de inserir os produtos.
 
 ### Endpoints de saúde
 
-- `GET /api/health` — somente liveness do processo; sempre `200` enquanto o processo está rodando, mesmo com o MongoDB fora.
+- `GET /api/health` — somente verificação de atividade (liveness) do processo; sempre `200` enquanto o processo está rodando, mesmo com o MongoDB fora.
 - `GET /api/health/ready` — prontidão do banco; `200` quando conectado e o ping funciona, `503` caso contrário.
 
 ```json
@@ -141,7 +141,7 @@ O `app` Express fica separado do ponto de entrada do listener para que o Superte
 
 ## Modelo de dados e índices
 
-Todas as collections usam timestamps do Mongoose (`createdAt`, `updatedAt`), desativam a chave de versão e serializam documentos em DTOs explícitos.
+Todas as coleções usam registros de data e hora (timestamps) do Mongoose (`createdAt`, `updatedAt`), desativam a chave de versão e serializam documentos em DTOs explícitos.
 
 ### Produtos (`products`)
 
@@ -179,14 +179,14 @@ O índice único parcial é a proteção autoritativa contra pagamento duplicado
 
 ## Convenções da API
 
-- Respostas de sucesso: `{ "data": ... }` (objeto único ou array); criação retorna `201`.
+- Respostas de sucesso: `{ "data": ... }` (objeto único ou lista); criação retorna `201`.
 - Respostas de erro: `{ "error": { "code": "...", "message": "...", "details"?: [{ "path": "body.field", "message": "..." }] } }`.
 - A validação de entrada usa Zod. IDs de caminho devem ser ObjectIds hexadecimais de 24 caracteres (`400 VALIDATION_ERROR` caso contrário). Campos desconhecidos no corpo são rejeitados por schemas `.strict()`, evitando atribuição em massa.
 - A criação de pedido aceita apenas `customerName`, `customerEmail`, `productId` e `quantity`. O serviço carrega o produto no MongoDB, rejeita produtos ausentes (`404 PRODUCT_NOT_FOUND`) e inativos (`409 PRODUCT_INACTIVE`), copia `price`/`currency`, calcula `totalAmount` no servidor e verifica o intervalo de inteiro seguro.
 - A criação de pagamento aceita apenas `orderId`; `provider`, `status`, `amount`, `currency`, `instructions` e outros campos são rejeitados. O provedor é selecionado no servidor por `PAYMENT_PROVIDER`, e valor e moeda são copiados do pedido persistido. O pagamento criado começa internamente como `pending` antes do início no provedor e é retornado com o resultado normalizado do provedor.
-- Falhas inesperadas retornam `500 INTERNAL_SERVER_ERROR` com mensagem genérica; detalhes são registrados apenas no servidor. JSON malformado e payloads grandes demais são mapeados para respostas seguras `400`/`413`. `x-powered-by` é desativado.
+- Falhas inesperadas retornam `500 INTERNAL_SERVER_ERROR` com mensagem genérica; detalhes são registrados apenas no servidor. JSON malformado e corpos de requisição grandes demais são mapeados para respostas seguras `400`/`413`. `x-powered-by` é desativado.
 - Não há autenticação nem autorização implementadas, conforme o escopo definido.
-- **CORS para a origem do navegador:** `src/config/env.ts` valida `CORS_ORIGIN` (padrão `http://localhost:5173`, barras finais removidas). `src/app.ts` aplica `cors` com um callback de origem que permite apenas requisições sem cabeçalho `Origin` ou cuja origem seja igual a `CORS_ORIGIN`. Os métodos são limitados a `GET`, `POST`, `OPTIONS` e os cabeçalhos a `Content-Type`, `Accept`. Isso é necessário porque o servidor Vite (`:5173`) e a API (`:5000`) têm origens diferentes.
+- **CORS para a origem do navegador:** `src/config/env.ts` valida `CORS_ORIGIN` (padrão `http://localhost:5173`, barras finais removidas). `src/app.ts` aplica `cors` com uma função de verificação de origem que permite apenas requisições sem cabeçalho `Origin` ou cuja origem seja igual a `CORS_ORIGIN`. Os métodos são limitados a `GET`, `POST`, `OPTIONS` e os cabeçalhos a `Content-Type`, `Accept`. Isso é necessário porque o servidor Vite (`:5173`) e a API (`:5000`) têm origens diferentes.
 - **Consulta somente leitura de pagamentos por pedido:** `GET /api/payments?orderId=<ObjectId>` valida a consulta com um schema Zod estrito e retorna os pagamentos do pedido do mais recente para o mais antigo via `listPaymentsByOrderId()`. Isso permite à página pública de status buscar o estado do pagamento diretamente na API sem armazenar IDs de pagamento no navegador. Nenhuma rota de escrita ou alteração de status foi adicionada.
 - **Redação do DTO público de pedido:** `GET /api/orders/:id` serializa `toPublicOrderDto()` (`PublicOrderDto = Omit<OrderDto, 'customerName' | 'customerEmail'>`) porque o endpoint alimenta uma página pública de status. `POST /api/orders` continua retornando o `OrderDto` completo para o chamador do checkout que acabou de enviar esses dados. O OpenAPI documenta os schemas `PublicOrder`/`PublicOrderResponse` e `PaymentListResponse`, e os testes do servidor verificam que os campos do cliente estão ausentes de `GET /api/orders/:id`.
 
@@ -207,18 +207,18 @@ failed     -> (terminal)
 
 A máquina de estados vive em `payment.types.ts` (`canTransitionPaymentStatus`). Mudanças de estado são realizadas apenas por `transitionPaymentStatus()` em `payment.service.ts`, um serviço confiável do backend que valida a transição e usa atualização atômica condicionada ao status para evitar transições duplas concorrentes. Não existe intencionalmente **nenhuma rota HTTP** que altere o status de pagamento, então requisições públicas não podem aprovar um pagamento. Tentativas como `PATCH /api/payments/:id`, `POST /api/payments/:id/approve` ou enviar `status: "approved"` na criação são rejeitadas (`404` ou `400`).
 
-O frontend renderiza cada status de pagamento suportado com rótulos, tons e descrições distintos, além de um estado “Não iniciado” quando o pedido não tem pagamentos. Pagamentos simulados usam texto que evita afirmar confirmação de pagamento real. A interface apenas lê status da API; atualizar a página refaz a busca, sem polling automático nem controle de alteração de status.
+O frontend renderiza cada status de pagamento suportado com rótulos, tons e descrições distintos, além de um estado “Não iniciado” quando o pedido não tem pagamentos. Pagamentos simulados usam texto que evita afirmar confirmação de pagamento real. A interface apenas lê o status da API; atualizar a página refaz a busca, sem consulta automática periódica nem controle de alteração de status.
 
 ### Abstração de provedor
 
 `modules/payments/providers/payment-provider.ts` define:
 
-- `PaymentProvider` — adaptadores implementam `name` (`mock` ou `juntos-se-faz`) e `initiatePayment(input)`.
-- `InitiatePaymentInput` — `paymentId` normalizado, `orderId`, `amount` inteiro em centavos e `currency`. Nome/e-mail do cliente deliberadamente não são passados aos adaptadores.
-- `ProviderPaymentResult` — `providerTransactionId` normalizado (`string | null`), `PaymentStatus` interno, `providerEnvironment` (`staging` ou `mock`), flag `simulated` e `instructions` (`method`, `code`, `payable`) ou `null`.
-- `PaymentProviderError` — chave do provedor, `code` de erro normalizado, flag de retentativa e causa opcional. Sua mensagem é segura para mapeamento interno e nunca contém corpos brutos do gateway ou credenciais.
+- `PaymentProvider` — os adaptadores implementam `name` (`mock` ou `juntos-se-faz`) e `initiatePayment(input)`.
+- `InitiatePaymentInput` — `paymentId` normalizado, `orderId`, `amount` inteiro em centavos e `currency`. Nome e e-mail do cliente deliberadamente não são passados aos adaptadores.
+- `ProviderPaymentResult` — `providerTransactionId` normalizado (`string | null`), `PaymentStatus` interno, `providerEnvironment` (`staging` ou `mock`), indicador `simulated` e `instructions` (`method`, `code`, `payable`) ou `null`.
+- `PaymentProviderError` — chave do provedor, `code` de erro normalizado, indicador de possibilidade de nova tentativa e causa opcional. Sua mensagem é segura para mapeamento interno e nunca contém corpos brutos do gateway ou credenciais.
 
-`providers/payment-provider-factory.ts` constrói o provedor a partir da configuração validada do servidor, e `providers/configured-payment-provider.ts` o resolve e armazena em cache para `createPayment`. Corpos de requisição não podem selecionar nem influenciar o provedor. Não há fallback silencioso para mock: uma configuração `juntos-se-faz` sem token falha na inicialização, e falhas de runtime do gateway aparecem como erros seguros depois que o pagamento interno é marcado como `failed`.
+`providers/payment-provider-factory.ts` (fábrica de provedores) constrói o provedor a partir da configuração validada do servidor, e `providers/configured-payment-provider.ts` o resolve e o mantém em cache para `createPayment`. Corpos de requisição não podem selecionar nem influenciar o provedor. Não há alternativa silenciosa para o mock: uma configuração `juntos-se-faz` sem token falha na inicialização, e falhas de execução do gateway aparecem como erros seguros depois que o pagamento interno é marcado como `failed`.
 
 #### Provedor mock
 
@@ -230,7 +230,7 @@ O frontend renderiza cada status de pagamento suportado com rótulos, tons e des
 
 - `POST /payments` com `Authorization: Bearer <JUNTOS_SEFAZ_API_TOKEN>`, `Content-Type: application/json` e `Accept: application/json`.
 - O JSON da requisição contém apenas `{ amount, currency, reference, method: "pix" }`. `amount` é convertido de centavos inteiros para decimal apenas nessa fronteira (`3990 -> 39.9`, `14990 -> 149.9`); nenhuma aritmética de ponto flutuante é usada nos totais internos. `reference` é `pixelmarket-<paymentId interno>`. Um campo `status`, nome/e-mail do cliente, valor vindo do cliente ou chamadas de aprovar/recusar nunca são enviados. Todas as chamadas do gateway usam a URL base configurada, embora o adaptador tenha `baseUrl`/`fetchImpl` injetáveis para testes; campos desconhecidos pelo gateway não são usados.
-- O timeout é aplicado com `AbortController` usando `JUNTOS_SEFAZ_TIMEOUT_MS` (padrão 10000 ms). Timeouts mapeiam para `PROVIDER_TIMEOUT` retentável; falhas de rede para `PROVIDER_UNAVAILABLE` retentável.
+- O tempo limite é aplicado com `AbortController` usando `JUNTOS_SEFAZ_TIMEOUT_MS` (padrão 10000 ms). Tempos limite mapeiam para `PROVIDER_TIMEOUT` retentável; falhas de rede para `PROVIDER_UNAVAILABLE` retentável.
 - A validação de resposta usa um schema Zod para os campos documentados (`id`, `type: "payments"`, `status`, `environment: "staging"`, `simulated: true`, eco correspondente de `reference`/`currency`/`amount`, `method: "pix"`, `pix_code` opcional/anulável); metadados extras documentados como `created_at` são ignorados. JSON inválido, campos ausentes/errados ou ecos divergentes viram `PROVIDER_INVALID_RESPONSE`; nenhum corpo bruto é incluído nos erros.
 - Respostas HTTP não-2xx mapeiam para códigos seguros: `401/403 -> PROVIDER_AUTH_FAILED` (502), `400/404/413/422 -> PROVIDER_REQUEST_REJECTED` (502), `429 -> PROVIDER_RATE_LIMITED` (503, retentável), `5xx -> PROVIDER_UNAVAILABLE` (503, retentável). As requisições usam `redirect: "error"`, então um redirecionamento nunca é seguido com o cabeçalho Bearer e é normalizado como `PROVIDER_UNAVAILABLE` retentável; corpos de resposta nunca são propagados nos erros.
 - O mapeamento de status do gateway falha de forma fechada:
@@ -243,7 +243,7 @@ O frontend renderiza cada status de pagamento suportado com rótulos, tons e des
 | `failed` | `failed` |
 | qualquer outro valor malformado | erro de provedor `PROVIDER_UNKNOWN_STATUS`; pagamento marcado como `failed`, nunca aprovado |
 
-- `pix_code` é normalizado para instruções `{ method: "pix", code, payable: false }` somente para resultados pendentes. Respostas de staging são simuladas, não persistentes no gateway e seus códigos PIX são explicitamente não pagáveis. Toda instrução retornada a clientes também força `payable` para `false` na etapa de normalização do serviço.
+- `pix_code` é normalizado para instruções `{ method: "pix", code, payable: false }` somente para resultados pendentes. Respostas de staging são simuladas, não são persistidas pelo gateway e seus códigos PIX são explicitamente não pagáveis. Toda instrução retornada a clientes também força `payable` para `false` na etapa de normalização do serviço.
 
 #### Ciclo de criação e tratamento de falhas do pagamento
 
@@ -253,9 +253,9 @@ O frontend renderiza cada status de pagamento suportado com rótulos, tons e des
 4. Chamar o provedor configurado fora da chamada ao banco. Se ele lançar erro, rejeitar com erro de provedor normalizado, expirar ou retornar dados malformados/desconhecidos, mover o pagamento recém-criado para o estado terminal `failed` via serviço confiável `transitionPaymentStatus` e então lançar um `AppError` seguro (502/503/504) com código `PROVIDER_*` estável. Nenhum pagamento pendente enganoso permanece.
 5. Em um resultado válido, persistir `providerTransactionId`, `providerEnvironment`, `simulated` e `instructions` apenas para pendentes enquanto o pagamento ainda está pendente (atualização condicionada ao status). Um conflito de unicidade do ID de transação marca a tentativa como `failed` e retorna `409 PAYMENT_PROVIDER_TRANSACTION_CONFLICT`.
 6. Aplicar o status do provedor somente por `transitionPaymentStatus`: `pending` não precisa de transição; `processing` e `failed` são transições diretas válidas a partir de `pending`; `approved` e `rejected` passam pelo estado intermediário confiável `processing`. Erros de transição falham de forma fechada e nunca ignoram a máquina de estados.
-7. Retornar o DTO atualizado com `201`. Erros de provedor (depois que o registro interno existe) retornam erros JSON seguros sem corpos brutos do gateway, tokens, stack traces ou detalhes internos do banco. Qualquer exceção inesperada do provedor vira `502 PAYMENT_PROVIDER_FAILED` com mensagem genérica segura. Logs do servidor nunca incluem o token nem o cabeçalho Authorization.
+7. Retornar o DTO atualizado com `201`. Erros de provedor (depois que o registro interno existe) retornam erros JSON seguros sem corpos brutos do gateway, tokens, rastros de pilha (stack traces) ou detalhes internos do banco. Qualquer exceção inesperada do provedor vira `502 PAYMENT_PROVIDER_FAILED` com mensagem genérica segura. Os registros de log do servidor nunca incluem o token nem o cabeçalho Authorization.
 
-Nenhuma rota chama endpoints de aprovar/recusar do gateway, nenhuma rota pública altera status de pagamento e nenhum job em background faz polling do staging.
+Nenhuma rota chama endpoints de aprovar/recusar do gateway, nenhuma rota pública altera status de pagamento e nenhum trabalho em segundo plano consulta o staging periodicamente.
 
 ### Configuração de ambiente de pagamento
 
@@ -265,7 +265,7 @@ Nenhuma rota chama endpoints de aprovar/recusar do gateway, nenhuma rota públic
 | `JUNTOS_SEFAZ_API_TOKEN` | Quando `PAYMENT_PROVIDER=juntos-se-faz` | — | Token Bearer exclusivo do servidor; ausente/em branco falha a inicialização; nunca colocar em variáveis `VITE_` |
 | `JUNTOS_SEFAZ_TIMEOUT_MS` | Não | `10000` | Inteiro positivo de 1–60000 ms |
 
-O desenvolvimento local e os testes rodam inteiramente com o provedor mock e não precisam de credenciais de staging. O adaptador de staging Juntos Se Faz está pronto para credenciais e é coberto por testes unitários/de integração com `fetch` mockado; a verificação ao vivo do staging exige um token real e não fez parte da suíte automatizada nem desta revisão. Operações de staging são simuladas e não persistidas pelo gateway, e códigos PIX simulados não podem transferir dinheiro real.
+O desenvolvimento local e os testes rodam inteiramente com o provedor mock e não precisam de credenciais de staging. O adaptador de staging Juntos Se Faz está pronto para credenciais e é coberto por testes unitários/de integração com `fetch` mockado; a verificação ao vivo do staging exige um token real e não fez parte da suíte automatizada nem desta revisão. Operações de staging são simuladas e não são persistidas pelo gateway, e códigos PIX simulados não podem transferir dinheiro real.
 
 O módulo de pedidos não importa nem depende de qualquer gateway ou provedor de pagamento; pagamentos referenciam pedidos por ObjectId e são uma coleção/módulo separado.
 
@@ -274,9 +274,9 @@ O módulo de pedidos não importa nem depende de qualquer gateway ou provedor de
 - `GET /api/openapi.json` serve o documento OpenAPI 3.0.3 de `src/docs/openapi.ts`.
 - `GET /api/docs/` serve o Swagger UI alimentado pelo mesmo documento.
 - Todo endpoint implementado documenta parâmetros, corpos de requisição (quando aplicável), schemas de resposta e códigos de status relevantes (`200`/`201`/`400`/`404`/`409`/`500`/`502`/`503`/`504`). Os schemas de pagamento documentam `providerEnvironment`, `simulated`, `instructions` PIX anuláveis, valores de `provider` incluindo `manual` legado e o comportamento de provedor selecionado no servidor.
-- Os textos, descrições, tags, exemplos e títulos do documento OpenAPI estão em pt-BR; nomes técnicos de campos, rotas, valores de enum e códigos de erro permanecem inalterados.
+- Os textos, descrições, categorias (tags), exemplos e títulos do documento OpenAPI estão em pt-BR; nomes técnicos de campos, rotas, valores de enum e códigos de erro permanecem inalterados.
 
-## Dados de seed
+## Dados iniciais (seed)
 
 `src/modules/products/product.seed.ts` define seis produtos digitais com campos completos, nomes/descrições/categorias em pt-BR, slugs estáveis, preços inteiros positivos em centavos e `currency: "USD"`. `seedProducts()` usa `updateOne(..., { $setOnInsert: product }, { upsert: true })` com chave no `slug` único, então novas execuções não inserem nada e deixam documentos existentes intactos. `npm run seed` informa contagem de inseridos/ignorados.
 
@@ -284,45 +284,45 @@ O módulo de pedidos não importa nem depende de qualquer gateway ou provedor de
 
 ### Frontend
 
-- Vitest + Testing Library + jsdom, configurados em `client/vitest.config.ts` com setup em `src/test/setup.ts` (matchers jest-dom, cleanup, unstub global).
-- `src/test/http.ts` fornece `MockApi`, um stub tipado de `fetch` que registra método/URL/corpo JSON e serve envelopes `apiSuccess`/`apiFailure`; `src/test/fixtures.ts` fornece fixtures tipadas de produto/pedido/pagamento.
-- Testes de página renderizam o router real (`renderApp`) ou uma página isolada (`renderPage`) com respostas de API mockadas:
-  - `StorefrontPage.test.tsx` — carregamento, cards do catálogo e links de detalhe, estado vazio com atualização, erro de rede e nova tentativa.
+- Vitest + Testing Library + jsdom, configurados em `client/vitest.config.ts` com configuração em `src/test/setup.ts` (correspondedores do jest-dom, limpeza e restauração global de stubs).
+- `src/test/http.ts` fornece `MockApi`, um stub tipado de `fetch` que registra método/URL/corpo JSON e fornece envelopes de sucesso e erro (`apiSuccess`/`apiFailure`); `src/test/fixtures.ts` fornece dados de teste tipados de produto, pedido e pagamento.
+- Testes de página renderizam o roteador real (`renderApp`) ou uma página isolada (`renderPage`) com respostas de API simuladas:
+  - `StorefrontPage.test.tsx` — carregamento, cartões do catálogo e links de detalhe, estado vazio com atualização, erro de rede e nova tentativa.
   - `ProductDetailPage.test.tsx` — detalhes, link de checkout, produtos indisponíveis (404/ID inválido) e nova tentativa após erro de rede.
-  - `CheckoutPage.test.tsx` — validação no cliente sem POST para entrada inválida, payload exato do pedido sem campos de preço, bloqueio de envio duplicado, falha de pedido preservando o contexto, falha de pagamento preservando o pedido da API e repetindo apenas o pagamento, mensagens seguras de falha do provedor, navegação para status usando totais retornados pela API e nenhuma PII exibida.
-  - `OrderStatusPage.test.tsx` — todos os seis status de pagamento, estado não iniciado, tentativas anteriores, omissão de campos do cliente, falha nos detalhes de pagamento mantendo o pedido visível, pedido ausente, erro de rede, nova tentativa e atualização, rótulos e avisos de provedor/ambiente de staging e mock, instruções PIX simuladas, fallback de PIX ausente, pagamentos terminais sem PIX, texto de aprovação simulada e serialização legada `manual`.
+  - `CheckoutPage.test.tsx` — validação no cliente sem POST para entrada inválida, corpo exato do pedido sem campos de preço, bloqueio de envio duplicado, falha de pedido preservando o contexto, falha de pagamento preservando o pedido da API e repetindo apenas o pagamento, mensagens seguras de falha do provedor, navegação para status usando totais retornados pela API e nenhum dado pessoal (PII) exibido.
+  - `OrderStatusPage.test.tsx` — todos os seis status de pagamento, estado não iniciado, tentativas anteriores, omissão de campos do cliente, falha nos detalhes de pagamento mantendo o pedido visível, pedido ausente, erro de rede, nova tentativa e atualização, rótulos e avisos de provedor/ambiente de staging e mock, instruções PIX simuladas, mensagem alternativa para PIX ausente, pagamentos terminais sem PIX, texto de aprovação simulada e serialização legada `manual`.
   - `apiClient.test.ts` — tratamento de URL base/envelope, mapeamento de erros e respostas de rede/malformadas.
-- Resultado medido nesta revisão: **5 arquivos, 36 testes aprovados**.
+- Resultado medido na revisão final: **5 arquivos, 36 testes aprovados**.
 
 ### Backend
 
 - Vitest + Supertest rodam testes de integração contra o app Express real e um banco MongoDB local isolado (`pixelmarket_test` por padrão).
-- `tests/setup.ts` conecta uma vez, recusa rodar a menos que `NODE_ENV === "test"` e o nome do banco termine em `_test`, inicializa collections/índices, limpa collections antes de cada teste e remove o banco de teste no teardown.
+- `tests/setup.ts` conecta uma vez, recusa rodar a menos que `NODE_ENV === "test"` e o nome do banco termine em `_test`, inicializa coleções e índices, limpa as coleções antes de cada teste e remove o banco de teste no encerramento.
 - DTOs de resposta são validados com schemas Zod estritos nos testes para detectar campos extras acidentais ou divergência de contrato.
-- A cobertura inclui saúde/prontidão (inclusive `503` desconectado), rotas OpenAPI/Swagger, comportamento de CORS permitir/negar, JSON malformado/rotas desconhecidas, listagem e visibilidade de produtos, IDs inválidos/ausentes, criação de pedido e preço calculado no servidor, rejeição de campos financeiros/status enviados pelo cliente, dados de cliente inválidos, produtos inexistentes/inativos, redação de PII no pedido público, criação/tratamento de duplicidade de pagamento, listagem de pagamentos por pedido, tentativas públicas de aprovação, regras de transição confiável e definições de índice.
+- A cobertura inclui saúde e prontidão (inclusive `503` desconectado), rotas OpenAPI/Swagger, comportamento de CORS (permitir e negar), JSON malformado e rotas desconhecidas, listagem e visibilidade de produtos, IDs inválidos e ausentes, criação de pedido e preço calculado no servidor, rejeição de campos financeiros e de status enviados pelo cliente, dados de cliente inválidos, produtos inexistentes e inativos, omissão de dados pessoais (PII) no pedido público, criação e tratamento de duplicidade de pagamento, listagem de pagamentos por pedido, tentativas públicas de aprovação, regras de transição confiável e definições de índice.
 - `tests/payment-provider.test.ts` verifica o contrato normalizado de provedor e o tipo de erro.
-- `tests/mock-payment-provider.test.ts` verifica o comportamento do mock local, status pendente obrigatório, dados PIX de espaço reservado não pagáveis e seleção/token da factory.
-- `tests/juntos-se-faz-payment-provider.test.ts` mocka `fetch` para verificar URL/método, cabeçalho Bearer, payload PIX documentado, conversão decimal de valor, referência/moeda, ausência de status/campos de cliente, mapeamento de status, falha fechada para status desconhecido, respostas malformadas/JSON inválido, tratamento de PIX, timeouts, falhas de rede, mapeamento de erros não-2xx e ausência de vazamento de token/corpo bruto.
-- `tests/payment-gateway.test.ts` mocka `fetch` ou injeta implementações falsas de `PaymentProvider` para verificar persistência de ID de transação e PIX, serialização DTO/API, transições válidas (incluindo pending -> processing -> approved/rejected), falha do provedor após criação interna marcando pagamentos como failed, mapeamento seguro de erros, falha fechada para status desconhecido, instruções forçadas como não pagáveis, conflitos de transação duplicada, curto-circuito do provedor para pagamento duplicado e nova tentativa após falha.
-- `tests/env.test.ts` verifica padrões de ambiente, limites de timeout e falha de inicialização quando `juntos-se-faz` não tem token. Todos os testes rodam com `PAYMENT_PROVIDER=mock` e nunca chamam o gateway real de staging.
-- Resultado medido nesta revisão: **10 arquivos, 133 testes aprovados**.
+- `tests/mock-payment-provider.test.ts` verifica o comportamento do mock local, status pendente obrigatório, dados PIX de espaço reservado não pagáveis e seleção e token pela fábrica de provedores.
+- `tests/juntos-se-faz-payment-provider.test.ts` simula `fetch` para verificar URL e método, cabeçalho Bearer, corpo da requisição PIX documentado, conversão decimal do valor, referência e moeda, ausência de status e de campos do cliente, mapeamento de status, falha fechada para status desconhecido, respostas malformadas e JSON inválido, tratamento de PIX, tempos limite, falhas de rede, mapeamento de erros não-2xx e ausência de vazamento de token ou corpo bruto.
+- `tests/payment-gateway.test.ts` simula `fetch` ou injeta implementações falsas de `PaymentProvider` para verificar persistência de ID de transação e PIX, serialização DTO e API, transições válidas (incluindo pending -> processing -> approved/rejected), falha do provedor após a criação interna marcando pagamentos como failed, mapeamento seguro de erros, falha fechada para status desconhecido, instruções forçadas como não pagáveis, conflitos de transação duplicada, não chamada ao provedor em caso de pagamento duplicado e nova tentativa após falha.
+- `tests/env.test.ts` verifica padrões de ambiente, limites de tempo limite e falha de inicialização quando `juntos-se-faz` não tem token. Todos os testes rodam com `PAYMENT_PROVIDER=mock` e nunca chamam o gateway real de staging.
+- Resultado medido na revisão final: **10 arquivos, 133 testes aprovados**.
 
 ## Decisões de ferramentas
 
 - O `package.json` raiz mantém ferramentas de desenvolvimento compartilhadas (TypeScript `6.0.3`, ESLint 10, `typescript-eslint` 8.79, `concurrently`) e delega `test` aos dois workspaces (cliente primeiro, depois servidor).
-- O cliente adiciona `react-router-dom` para roteamento e ferramentas de teste apenas de desenvolvimento (`vitest`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `@testing-library/dom`, `jsdom`). Testes ficam separados dos builds de produção; `npm run build` continua executando `tsc -b && vite build` (os testes entram no type-check do `tsc -b`, mas não no bundle Vite porque não são importados pelo ponto de entrada).
-- O servidor adiciona apenas dependências de runtime justificadas (`swagger-ui-express`, `cors`) e dependências de desenvolvimento (`vitest`, `supertest`, `@types/supertest`, `@types/swagger-ui-express`, `@types/cors`).
-- O `tsconfig.json` do servidor é um config sem emissão cobrindo `src`, `tests` e `vitest.config.ts`; `tsconfig.build.json` compila apenas `src` para `dist/` com source maps, para que testes nunca sejam enviados em builds de produção.
-- O ESLint flat config compartilhado na raiz com regras type-aware se aplica a fontes e testes de servidor e cliente; `any`, `@ts-ignore`, `@ts-expect-error` e `eslint-disable` não são usados.
+- O cliente adiciona `react-router-dom` para roteamento e ferramentas de teste apenas de desenvolvimento (`vitest`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `@testing-library/dom`, `jsdom`). Os testes ficam separados das compilações de produção; `npm run build` continua executando `tsc -b && vite build` (os testes entram na verificação de tipos do `tsc -b`, mas não no pacote gerado pelo Vite porque não são importados pelo ponto de entrada).
+- O servidor adiciona apenas dependências de execução justificadas (`swagger-ui-express`, `cors`) e dependências de desenvolvimento (`vitest`, `supertest`, `@types/supertest`, `@types/swagger-ui-express`, `@types/cors`).
+- O `tsconfig.json` do servidor é uma configuração sem emissão cobrindo `src`, `tests` e `vitest.config.ts`; `tsconfig.build.json` compila apenas `src` para `dist/` com mapas de código-fonte, para que testes nunca sejam enviados em compilações de produção.
+- O arquivo compartilhado de configuração do ESLint na raiz, no formato flat config com regras com reconhecimento de tipos, aplica-se a fontes e testes de servidor e cliente; `any`, `@ts-ignore`, `@ts-expect-error` e `eslint-disable` não são usados.
 - O tratamento de ambiente continua usando `dotenv` + Zod; arquivos `.env` permanecem ignorados e somente `.env.example` é versionado.
 
 ## Fora de escopo
 
 - Movimentação de dinheiro real, credenciais de produção do gateway e liquidação PIX real
-- Callbacks/webhooks, polling automático do provedor, endpoints públicos ou controles de UI para aprovar, recusar ou alterar status de pagamento
-- Fallback silencioso para o provedor mock quando o gateway configurado falha
+- Callbacks/webhooks, consulta automática periódica ao provedor, endpoints públicos ou controles de interface para aprovar, recusar ou alterar status de pagamento
+- Alternativa silenciosa para o provedor mock quando o gateway configurado falha
 - Carrinho de compras, pedidos com múltiplos produtos, contas de cliente ou autenticação
-- Administração de produtos/catálogo, download de arquivos, configuração de deploy, rate limiting e observabilidade além de logs básicos/health checks
+- Administração de produtos e catálogo, download de arquivos, configuração de implantação, limitação de taxa de requisições e observabilidade além de registros básicos e verificações de saúde
 
 ## Uso de IA
 

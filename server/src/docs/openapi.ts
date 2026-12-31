@@ -114,32 +114,32 @@ export const openApiDocument = {
   ],
   tags: [
     {
-      name: 'Health',
+      name: 'Saúde',
       description: 'Disponibilidade da aplicação e prontidão do banco de dados.',
     },
     {
-      name: 'Products',
+      name: 'Produtos',
       description: 'Produtos digitais ativos disponíveis para compra.',
     },
     {
-      name: 'Orders',
+      name: 'Pedidos',
       description:
         'Pedidos de um único produto com totais calculados pelo servidor.',
     },
     {
-      name: 'Payments',
+      name: 'Pagamentos',
       description:
         'Tentativas de pagamento vinculadas a pedidos. Requisições públicas podem iniciar um pagamento pelo provedor configurado no servidor e ler tentativas persistidas; alterações de status são restritas a serviços confiáveis do backend. Pagamentos de staging e mock são simulados.',
     },
     {
-      name: 'Documentation',
+      name: 'Documentação',
       description: 'Documento OpenAPI e referência interativa da API.',
     },
   ],
   paths: {
     '/api/health': {
       get: {
-        tags: ['Health'],
+        tags: ['Saúde'],
         summary: 'Disponibilidade da aplicação',
         description:
           'Confirma que o processo da API está em execução. Este endpoint não verifica o MongoDB.',
@@ -159,7 +159,7 @@ export const openApiDocument = {
     },
     '/api/health/ready': {
       get: {
-        tags: ['Health'],
+        tags: ['Saúde'],
         summary: 'Prontidão do banco de dados',
         description:
           'Verifica a conexão com o MongoDB por meio de um ping. Retorna 503 quando o banco de dados está indisponível.',
@@ -200,7 +200,7 @@ export const openApiDocument = {
     },
     '/api/products': {
       get: {
-        tags: ['Products'],
+        tags: ['Produtos'],
         summary: 'Listar produtos ativos',
         description:
           'Retorna apenas produtos ativos, ordenados do mais recente para o mais antigo. Produtos inativos nunca são expostos.',
@@ -221,7 +221,7 @@ export const openApiDocument = {
     },
     '/api/products/{id}': {
       get: {
-        tags: ['Products'],
+        tags: ['Produtos'],
         summary: 'Obter um produto ativo',
         description:
           'Retorna um produto ativo. Produtos inativos e inexistentes retornam 404.',
@@ -247,7 +247,7 @@ export const openApiDocument = {
     },
     '/api/orders': {
       post: {
-        tags: ['Orders'],
+        tags: ['Pedidos'],
         summary: 'Criar um pedido',
         description:
           'Cria um pedido pendente para exatamente um produto ativo. Preço unitário, valor total e moeda são lidos do MongoDB e calculados no servidor. Campos financeiros ou de status enviados pelo cliente são rejeitados.',
@@ -281,7 +281,7 @@ export const openApiDocument = {
     },
     '/api/orders/{id}': {
       get: {
-        tags: ['Orders'],
+        tags: ['Pedidos'],
         summary: 'Obter o status público de um pedido',
         description:
           'Retorna a visão pública de status de um pedido persistido pelo seu identificador. Nome e e-mail do cliente são omitidos intencionalmente porque este endpoint alimenta a página pública de status do pedido.',
@@ -307,7 +307,7 @@ export const openApiDocument = {
     },
     '/api/payments': {
       get: {
-        tags: ['Payments'],
+        tags: ['Pagamentos'],
         summary: 'Listar pagamentos de um pedido',
         description:
           'Retorna as tentativas de pagamento de um pedido, da mais recente para a mais antiga. Usado pela página pública de status do pedido para obter o estado do pagamento. Retorna um array vazio quando o pedido ainda não tem pagamentos. O status do pagamento não pode ser alterado por este endpoint.',
@@ -344,7 +344,7 @@ export const openApiDocument = {
         },
       },
       post: {
-        tags: ['Payments'],
+        tags: ['Pagamentos'],
         summary: 'Iniciar um pagamento para um pedido',
         description:
           'Cria um registro interno de pagamento para um pedido existente e o inicia com o provedor configurado no servidor (PAYMENT_PROVIDER: "mock" ou "juntos-se-faz"). Valor e moeda são copiados do pedido, e o identificador do pagamento é enviado ao gateway como referência. O identificador da transação no provedor, o ambiente, a indicação de simulação e, quando pendente, as instruções PIX são persistidos e retornados. Códigos PIX de staging e mock são simulados e não podem transferir dinheiro real. Pode existir apenas um pagamento ativo (pending, processing ou approved) por pedido. Nenhum status, provedor, campo financeiro ou dado do cliente enviado pelo cliente é aceito. Se o provedor falhar após a criação do registro interno, o pagamento passa ao estado terminal "failed" e um erro seguro do provedor é retornado.',
@@ -385,7 +385,7 @@ export const openApiDocument = {
     },
     '/api/payments/{id}': {
       get: {
-        tags: ['Payments'],
+        tags: ['Pagamentos'],
         summary: 'Obter um pagamento',
         description:
           'Retorna um pagamento persistido. O status do pagamento não pode ser alterado por nenhum endpoint público.',
@@ -411,7 +411,7 @@ export const openApiDocument = {
     },
     '/api/openapi.json': {
       get: {
-        tags: ['Documentation'],
+        tags: ['Documentação'],
         summary: 'Documento OpenAPI',
         description: 'Retorna este documento OpenAPI 3.0 em JSON.',
         operationId: 'getOpenApiDocument',
@@ -429,7 +429,7 @@ export const openApiDocument = {
     },
     '/api/docs/': {
       get: {
-        tags: ['Documentation'],
+        tags: ['Documentação'],
         summary: 'Swagger UI interativo',
         description:
           'Serve o Swagger UI para explorar e testar a API.',
