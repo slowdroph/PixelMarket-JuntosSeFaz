@@ -1,211 +1,202 @@
 # PixelMarket
 
-PixelMarket is a digital products e-commerce application built as a Full Stack technical assessment. The repository is an npm workspaces monorepo with two independent applications: a React frontend in `client/` and an Express API in `server/`.
+PixelMarket é uma aplicação de e-commerce de produtos digitais criada como desafio técnico Full Stack Júnior (Juntos Se Faz). O repositório é um monorepo com npm workspaces e duas aplicações independentes: um frontend React em `client/` e uma API REST Express em `server/`.
 
-> **Current milestone: Stage 4 — Payment gateway integration.** Payments now go through the `PaymentProvider` abstraction with two server-selected implementations: a local `mock` provider (the default) and a `juntos-se-faz` adapter for the Juntos Se Faz staging gateway. Staging and mock operations are simulated, do not persist on the gateway and cannot move real money. The storefront displays provider/environment labels, non-payable PIX instructions when available and an explicit simulation notice.
+> **Etapa atual: Etapa 5 — revisão final e preparação para entrega.** A integração de pagamentos da Etapa 4 está concluída: o checkout cria o pedido na API própria e inicia um pagamento pelo provedor configurado no servidor. O projeto inclui um provedor `mock` local (padrão, sem credenciais) e um adaptador para o gateway de staging da Juntos Se Faz. **Os pagamentos de staging e mock são simulados, não confirmam pagamento real e não movimentam dinheiro.** O PIX retornado por esses ambientes é explicitamente não pagável.
 
-## Tech stack
+## Apresentação e escopo
 
-| Area | Technology |
+O fluxo principal implementado é:
+
+1. O catálogo lista os produtos digitais ativos vindos da API.
+2. A página de detalhes exibe descrição, categoria, preço formatado e disponibilidade do produto.
+3. O checkout valida nome e e-mail no cliente, cria o pedido na API com preço e total calculados pelo servidor e inicia o pagamento.
+4. A página de status do pedido consulta o pedido público (sem nome/e-mail do cliente) e as tentativas de pagamento, exibindo o status mais recente, o provedor, o ambiente, o aviso de simulação e as instruções PIX quando aplicáveis.
+
+Não fazem parte do escopo implementado: autenticação, painel administrativo, carrinho com múltiplos produtos, download de arquivos, webhooks, polling automático do gateway, movimentação de dinheiro real, aprovação manual pelo cliente ou qualquer endpoint público para alterar o status de um pagamento. Essas limitações estão detalhadas ao final deste documento e em [docs/FINAL-REVIEW.md](docs/FINAL-REVIEW.md).
+
+## Tecnologias utilizadas
+
+| Área | Tecnologia |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite, React Router, Tailwind CSS (Vite plugin) |
+| Frontend | React 19, TypeScript, Vite, React Router, Tailwind CSS (plugin do Vite) |
 | Backend | Node.js, Express, TypeScript |
-| Database | MongoDB with Mongoose |
-| Validation | Zod |
-| API docs | OpenAPI 3.0 + Swagger UI |
-| Payments | Provider abstraction with local mock and Juntos Se Faz staging adapter (PIX) |
-| Tests | Vitest, Testing Library (frontend) + Supertest (backend) |
-| Linting | ESLint (flat config, type-aware TypeScript rules) |
-| Package manager | npm workspaces |
+| Banco de dados | MongoDB com Mongoose |
+| Validação | Zod |
+| Documentação da API | OpenAPI 3.0 + Swagger UI |
+| Pagamentos | Abstração `PaymentProvider` com provedor local `mock` e adaptador de staging Juntos Se Faz (PIX) |
+| Testes | Vitest + Testing Library/jsdom no frontend; Vitest + Supertest no backend |
+| Lint e tipos | ESLint (flat config com regras type-aware) e TypeScript estrito |
+| Gerenciamento de pacotes | npm workspaces |
 
-## Project structure
+## Arquitetura e fluxo de dados
 
 ```text
 pixelmarket/
-├── client/                  # Frontend application (Vite + React + Tailwind CSS)
-│   ├── public/              # Static assets
+├── client/                  # Aplicação React (Vite + TypeScript + Tailwind CSS)
+│   ├── public/              # Ativos estáticos
 │   ├── src/
-│   │   ├── components/      # Shared layout, product, feedback and status components
-│   │   ├── hooks/           # Data fetching and checkout submission hooks
-│   │   ├── pages/           # Storefront, product detail, checkout, order status, 404
-│   │   ├── services/        # Central fetch client and typed API modules
-│   │   ├── test/            # Testing setup, fixtures and mock API helpers
-│   │   ├── types/           # TypeScript API, product, order and payment types
-│   │   ├── utilities/       # Formatting, validation, status and error helpers
-│   │   ├── App.tsx          # Route table
-│   │   ├── main.tsx         # BrowserRouter entry point
-│   │   └── index.css        # Tailwind theme tokens and base styles
-│   ├── vitest.config.ts     # jsdom test configuration
-│   ├── .env.example         # Public browser configuration example
+│   │   ├── components/      # Layout, produtos, feedback, status e painel de pagamento
+│   │   ├── hooks/           # Busca de dados, checkout e consulta de status
+│   │   ├── pages/           # Catálogo, produto, checkout, status do pedido e 404
+│   │   ├── services/        # Cliente HTTP central e módulos tipados da API
+│   │   ├── test/            # Configuração, fixtures e API mockada dos testes
+│   │   ├── types/           # Tipos TypeScript da API, produtos, pedidos e pagamentos
+│   │   ├── utilities/       # Formatação, validação, status e erros
+│   │   ├── App.tsx          # Tabela de rotas
+│   │   ├── main.tsx         # Bootstrap com BrowserRouter
+│   │   └── index.css        # Tokens de tema Tailwind e estilos base
+│   ├── .env.example         # Exemplo público de configuração do navegador
 │   └── ...
-├── server/                  # Backend application (Express + TypeScript)
+├── server/                  # API Node.js (Express + TypeScript)
 │   ├── src/
-│   │   ├── app.ts           # Express app, CORS, routes, docs and error middleware
-│   │   ├── index.ts         # Startup: connect DB, initialize models, listen
-│   │   ├── common/          # AppError, validation helpers and error middleware
-│   │   ├── config/          # Env validation, database lifecycle, model init
-│   │   ├── docs/            # OpenAPI document
+│   │   ├── app.ts           # App Express, CORS, rotas, documentação e erros
+│   │   ├── index.ts         # Inicialização: conectar MongoDB, inicializar models, ouvir
+│   │   ├── common/          # AppError, validação e middleware de erros
+│   │   ├── config/          # Ambiente validado, banco e inicialização de models
+│   │   ├── docs/            # Documento OpenAPI
 │   │   ├── modules/
-│   │   │   ├── health/      # Liveness and database readiness
-│   │   │   ├── products/    # Product model, service, routes and seed
-│   │   │   ├── orders/      # Order model, schemas, service and routes
-│   │   │   └── payments/    # Payment model, service, routes and provider adapters
-│   │   └── scripts/         # Seed entry point
-│   ├── tests/               # Vitest + Supertest integration tests
-│   ├── .env.example         # Server configuration example
-│   ├── tsconfig.json        # Type-check config (src + tests)
-│   ├── tsconfig.build.json  # Production build config (src only)
-│   └── vitest.config.ts
+│   │   │   ├── health/      # Liveness e prontidão do banco
+│   │   │   ├── products/    # Model, serviço, rotas e seed de produtos
+│   │   │   ├── orders/      # Model, schemas Zod, serviço e rotas de pedidos
+│   │   │   └── payments/    # Model, serviço, rotas e provedores de pagamento
+│   │   └── scripts/         # Script de seed
+│   ├── tests/               # Testes de integração com Vitest + Supertest
+│   ├── .env.example         # Exemplo de configuração exclusiva do servidor
+│   └── ...
 ├── docs/
-│   └── architecture.md      # Architecture, data model and design decisions
-├── eslint.config.mjs        # Shared ESLint configuration
-├── package.json             # Workspace scripts and shared tooling
+│   ├── architecture.md      # Arquitetura, modelo de dados e decisões técnicas
+│   └── FINAL-REVIEW.md      # Matriz de requisitos e evidências da revisão final
+├── eslint.config.mjs        # Configuração compartilhada do ESLint
+├── package.json             # Scripts raiz e ferramentas compartilhadas
 └── README.md
 ```
 
-## Requirements
+- O frontend e o backend não compartilham pacote em tempo de execução; a comunicação ocorre apenas pela API HTTP pública configurada em `VITE_API_URL`.
+- Todo acesso HTTP do navegador passa por `client/src/services/apiClient.ts`. O cliente desembrulha o envelope `{ data }`, converte erros da API em `ApiError` e não envia preços, totais, moeda ou status.
+- O servidor calcula `unitPrice`, `totalAmount` e `currency` a partir do produto persistido no MongoDB. A criação de pagamento aceita apenas `orderId`; o provedor é escolhido exclusivamente no servidor por `PAYMENT_PROVIDER`.
+- O módulo de pagamentos isola o contrato `PaymentProvider` dos adaptadores `mock` e `juntos-se-faz`. Nenhum componente do frontend conhece o token do gateway.
+- O isolamento entre frontend, backend e gateway, o modelo de dados, os índices e as transições de pagamento estão descritos em [docs/architecture.md](docs/architecture.md).
 
-- Node.js `>=22.12.0`
-- npm (tested with npm 11)
-- A running MongoDB instance reachable through `MONGODB_URI` (local MongoDB 7+ or MongoDB Atlas). The server will not start listening if MongoDB is unavailable.
+## Pré-requisitos reais
 
-## Getting started
+- Node.js `>= 22.12.0` (validado com Node.js 22.18.0).
+- npm (validado com npm 11).
+- Uma instância do MongoDB acessível pela `MONGODB_URI` (MongoDB local 7+ ou MongoDB Atlas). O servidor não começa a ouvir se não conseguir conectar ao banco.
+- Portas livres para a API (`5000` por padrão) e para o frontend (`5173` por padrão).
+- Nenhuma credencial de gateway é necessária para o fluxo local com `PAYMENT_PROVIDER=mock`.
 
-Run the following commands from the repository root.
+## Instalação e execução
+
+Execute os comandos a partir da raiz do repositório. Para uma instalação limpa e reproduzível, use `npm ci` (o `package-lock.json` é versionado):
 
 ```bash
-npm install
+npm ci
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 npm run seed
 npm run dev
 ```
 
-On Windows PowerShell, copy the environment files with:
+No Windows PowerShell, copie os arquivos de ambiente com:
 
 ```powershell
 Copy-Item server/.env.example server/.env
 Copy-Item client/.env.example client/.env
+npm run seed
+npm run dev
 ```
 
-`npm run seed` inserts the initial catalog and is safe to run repeatedly. `npm run dev` starts both applications:
+`npm run seed` insere o catálogo inicial de seis produtos digitais e é idempotente por `slug`: novas execuções não duplicam nem sobrescrevem documentos existentes. `npm run dev` inicia frontend e backend em modo de desenvolvimento.
 
-| Application | URL |
+| Aplicação | URL |
 | --- | --- |
-| Storefront | http://localhost:5173 |
-| API liveness | http://localhost:5000/api/health |
-| API database readiness | http://localhost:5000/api/health/ready |
+| Loja (frontend) | http://localhost:5173 |
+| Liveness da API | http://localhost:5000/api/health |
+| Prontidão do banco | http://localhost:5000/api/health/ready |
 | Swagger UI | http://localhost:5000/api/docs/ |
 | OpenAPI JSON | http://localhost:5000/api/openapi.json |
 
-### Storefront routes
+### Rotas do frontend
 
-| Route | Purpose |
+| Rota | Finalidade |
 | --- | --- |
-| `/` | Storefront catalog with loading, empty and error states, featured product and how-it-works section |
-| `/products/:id` | Product details, availability handling and purchase action |
-| `/checkout/:productId` | Order summary, customer form validation, order creation and payment start through the configured provider |
-| `/orders/:orderId` | Public order summary and payment status tracker with provider/environment labels, PIX instructions, simulation notices, refresh and payment history |
-| `*` | Not-found page with a route back to the storefront |
+| `/` | Catálogo com estados de carregamento, vazio e erro, produto em destaque e seção “Como funciona” |
+| `/products/:id` | Detalhes do produto, disponibilidade e ação de compra |
+| `/checkout/:productId` | Resumo do pedido, validação do formulário, criação do pedido e início do pagamento |
+| `/orders/:orderId` | Resumo público do pedido e acompanhamento do pagamento, com provedor, ambiente, aviso de simulação, PIX, atualização manual e tentativas anteriores |
+| `*` | Página de não encontrado com retorno à loja |
 
-The environment examples contain local-only values and no real credentials. Copying `server/.env.example` selects `PAYMENT_PROVIDER=mock`, so the full checkout and payment status flow works locally without any gateway credentials. To use the Juntos Se Faz staging adapter, set `PAYMENT_PROVIDER=juntos-se-faz` and provide a server-side `JUNTOS_SEFAZ_API_TOKEN`; the server refuses to start if the token is missing or blank.
+Os arquivos `.env.example` contêm apenas valores locais e nenhum segredo. Copiar `server/.env.example` seleciona `PAYMENT_PROVIDER=mock`, portanto o fluxo completo de checkout e status funciona localmente sem credenciais de gateway. Para usar o adaptador de staging da Juntos Se Faz, defina `PAYMENT_PROVIDER=juntos-se-faz` e forneça um `JUNTOS_SEFAZ_API_TOKEN` real apenas no `server/.env`; o servidor se recusa a iniciar se o token estiver ausente ou em branco.
 
-## Available scripts
+## Variáveis de ambiente
 
-Run these from the repository root:
+Cada aplicação tem seu próprio `.env`. Arquivos `.env` são ignorados pelo Git; apenas os arquivos `.env.example` são versionados.
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the frontend and backend in watch mode |
-| `npm run seed` | Insert the initial digital products (idempotent) |
-| `npm test` | Run the frontend unit/UI tests, then the backend integration tests |
-| `npm run build` | Build the frontend, then compile the backend |
-| `npm run lint` | Lint the whole repository with ESLint |
-| `npm run typecheck` | Run strict TypeScript checks for both workspaces |
+### Servidor (`server/.env`)
 
-Each workspace also exposes its own scripts:
-
-```bash
-# Frontend
-npm run dev -w @pixelmarket/client
-npm run build -w @pixelmarket/client
-npm run preview -w @pixelmarket/client
-npm run test -w @pixelmarket/client
-npm run test:watch -w @pixelmarket/client
-npm run lint -w @pixelmarket/client
-npm run typecheck -w @pixelmarket/client
-
-# Backend
-npm run dev -w @pixelmarket/server
-npm run build -w @pixelmarket/server
-npm run start -w @pixelmarket/server
-npm run seed -w @pixelmarket/server
-npm run test -w @pixelmarket/server
-npm run test:watch -w @pixelmarket/server
-npm run lint -w @pixelmarket/server
-npm run typecheck -w @pixelmarket/server
-```
-
-## Environment variables
-
-Each application owns its own `.env` file. Environment files are ignored by Git; only `.env.example` files are committed.
-
-### Server (`server/.env`)
-
-| Variable | Required | Default | Purpose |
+| Variável | Obrigatória | Padrão | Finalidade |
 | --- | --- | --- | --- |
-| `NODE_ENV` | No | `development` | Runtime mode: `development`, `test` or `production` |
-| `PORT` | No | `5000` | HTTP port for the Express API |
-| `MONGODB_URI` | Yes | — | MongoDB connection string (`mongodb://` or `mongodb+srv://`) |
-| `CORS_ORIGIN` | No | `http://localhost:5173` | Browser origin allowed to call the API (trailing slashes are stripped) |
-| `PAYMENT_PROVIDER` | No | `mock` | Server-selected payment provider: `mock` or `juntos-se-faz` |
-| `JUNTOS_SEFAZ_API_TOKEN` | Only when `PAYMENT_PROVIDER=juntos-se-faz` | — | Server-only Bearer token for the Juntos Se Faz staging gateway; never exposed to the browser |
-| `JUNTOS_SEFAZ_TIMEOUT_MS` | No | `10000` | Request timeout in milliseconds for Juntos Se Faz gateway calls (1–60000) |
+| `NODE_ENV` | Não | `development` | Modo de execução: `development`, `test` ou `production` |
+| `PORT` | Não | `5000` | Porta HTTP da API Express |
+| `MONGODB_URI` | Sim | — | String de conexão MongoDB (`mongodb://` ou `mongodb+srv://`) |
+| `CORS_ORIGIN` | Não | `http://localhost:5173` | Origem do navegador autorizada a chamar a API (barras finais são removidas) |
+| `PAYMENT_PROVIDER` | Não | `mock` | Provedor selecionado pelo servidor: `mock` ou `juntos-se-faz` |
+| `JUNTOS_SEFAZ_API_TOKEN` | Apenas quando `PAYMENT_PROVIDER=juntos-se-faz` | — | Token Bearer exclusivo do servidor para o gateway de staging; nunca é exposto ao navegador |
+| `JUNTOS_SEFAZ_TIMEOUT_MS` | Não | `10000` | Tempo limite das chamadas ao gateway Juntos Se Faz, em milissegundos (1–60000) |
 
-Server variables are loaded with `dotenv` and validated with Zod before the API starts. Invalid configuration stops startup with a descriptive error, including selecting `juntos-se-faz` without a non-empty `JUNTOS_SEFAZ_API_TOKEN`. The token is sent only in the `Authorization` request header from the server and is never logged, persisted in payment records or returned to clients. There is no silent fallback to the mock provider when the configured gateway fails. These values are private and must never be exposed to the frontend or placed in `VITE_` variables.
+As variáveis do servidor são carregadas com `dotenv` e validadas com Zod antes de a API iniciar. Configuração inválida interrompe a inicialização com uma mensagem descritiva, incluindo selecionar `juntos-se-faz` sem um `JUNTOS_SEFAZ_API_TOKEN` não vazio. O token é enviado somente no cabeçalho `Authorization` a partir do servidor, não é gravado em logs nem persistido em registros de pagamento e nunca é retornado a clientes. Não há fallback silencioso para o provedor mock quando o gateway configurado falha. Esses valores são privados e nunca devem ser colocados no frontend ou em variáveis `VITE_`.
 
-### Payment provider modes
+O CORS permite apenas requisições sem cabeçalho `Origin` (same-origin, curl, servidor para servidor) ou requisições cuja origem seja igual a `CORS_ORIGIN`, com métodos `GET`, `POST` e `OPTIONS` e cabeçalhos `Content-Type` e `Accept`. Atualize `CORS_ORIGIN` se o frontend for servido de outra origem.
 
-| Mode | Behavior |
-| --- | --- |
-| `mock` (default) | Local adapter that makes no network request, always returns a pending simulated payment (`provider: "mock"`, `providerEnvironment: "mock"`, `simulated: true`) with a clearly non-payable placeholder PIX code. It never auto-approves. |
-| `juntos-se-faz` | Calls `POST https://www.juntosefaz.com.br/gateway/api/v1/payments` with `Authorization: Bearer <token>` and `{ amount, currency, reference, method: "pix" }`. Amounts are converted from integer cents to decimal values only at this boundary. The adapter never sends a `status` field, customer name/email or approval/decline requests, validates the response and maps gateway statuses into internal statuses. |
+### Cliente (`client/.env`)
 
-Juntos Se Faz staging is a **sandbox**: operations are simulated and not persisted by the gateway. Its `pix_code` values (`SIMULATED_PIX_NOT_PAYABLE_...`) cannot be paid and cannot transfer real money. The UI labels every staging/mock payment as simulated and never treats a staging response as confirmation of a real payment.
-
-CORS allows only requests without an `Origin` header (same-origin, curl, server-to-server) or requests from `CORS_ORIGIN`, with `GET`, `POST` and `OPTIONS` methods and `Content-Type`/`Accept` headers. Update `CORS_ORIGIN` if the frontend is served from another origin.
-
-### Client (`client/.env`)
-
-| Variable | Required | Default | Purpose |
+| Variável | Obrigatória | Padrão | Finalidade |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | No | `http://localhost:5000` | Public base URL of the PixelMarket API used by the centralized API client |
+| `VITE_API_URL` | Não | `http://localhost:5000` | URL base pública da API PixelMarket usada pelo cliente HTTP central |
 
-Vite only exposes variables prefixed with `VITE_` to the browser bundle. Treat everything in `client/.env` as public and never place server secrets or credentials there. The frontend stores no tokens or customer data in `localStorage` or `sessionStorage`.
+O Vite expõe ao navegador apenas variáveis com prefixo `VITE_`. Trate tudo em `client/.env` como público e nunca coloque segredos ou credenciais do servidor ali. O frontend não armazena tokens nem dados de clientes em `localStorage` ou `sessionStorage`.
 
-## API overview
+## Fluxo de pagamento
 
-All endpoints return JSON. Successful responses use `{ "data": ... }`. Errors use `{ "error": { "code", "message", "details?" } }` with stable machine-readable codes and no stack traces.
+O checkout envia somente dados do cliente, referência do produto e quantidade. O servidor busca o produto persistido, calcula o total e cria um pedido com status `pending`. Em seguida o frontend chama `POST /api/payments` apenas com `orderId`; o backend cria um registro interno de pagamento, chama o provedor configurado e persiste o resultado normalizado.
 
-| Method | Endpoint | Description |
+| Modo | Comportamento |
+| --- | --- |
+| `mock` (padrão) | Adaptador local que não faz requisição de rede. Sempre retorna um pagamento simulado pendente (`provider: "mock"`, `providerEnvironment: "mock"`, `simulated: true`) com um código PIX de espaço reservado claramente não pagável (`MOCK_PIX_NOT_PAYABLE_<paymentId>`). Nunca aprova automaticamente. |
+| `juntos-se-faz` | Chama `POST https://www.juntosefaz.com.br/gateway/api/v1/payments` com `Authorization: Bearer <token>` e `{ amount, currency, reference, method: "pix" }`. Valores inteiros em centavos são convertidos para decimal somente nessa fronteira do provedor. O adaptador nunca envia `status`, nome/e-mail do cliente nem solicitações de aprovação/recusa, valida a resposta e mapeia os status do gateway para os status internos. |
+
+O staging da Juntos Se Faz é um **sandbox**: as operações são simuladas e não são persistidas pelo gateway. Os códigos `pix_code` retornados (`SIMULATED_PIX_NOT_PAYABLE_...`) não podem ser pagos nem transferir dinheiro real. A interface rotula todo pagamento de staging/mock como simulado, exibe um aviso explícito e nunca trata uma resposta de staging como confirmação de pagamento real.
+
+Status de pagamento suportados: `pending`, `processing`, `approved`, `rejected`, `cancelled` e `failed`. As transições só ocorrem pelo serviço confiável `transitionPaymentStatus` no backend; não existe rota HTTP pública para aprovar ou alterar o status de um pagamento. Tentativas como `PATCH /api/payments/:id`, `POST /api/payments/:id/approve` ou enviar `status: "approved"` na criação são rejeitadas (`404` ou `400`). Se o provedor falhar depois da criação do registro interno, o pagamento é marcado como `failed` e a API retorna um erro seguro (`502`, `503` ou `504`), sem corpo bruto do provedor, token ou stack trace. Uma nova tentativa para o mesmo pedido pode criar outro pagamento depois de uma falha terminal.
+
+### Verificação do staging
+
+O adaptador da Juntos Se Faz está pronto para receber credenciais e é coberto por testes com `fetch` mockado seguindo a documentação oficial do gateway. **Não havia um `JUNTOS_SEFAZ_API_TOKEN` real disponível nesta revisão, portanto uma chamada real ao staging não foi executada.** Nenhum resultado de pagamento real ou de staging ao vivo é afirmado neste repositório. Para testar manualmente com credenciais reais, configure `PAYMENT_PROVIDER=juntos-se-faz` e `JUNTOS_SEFAZ_API_TOKEN` em `server/.env` e execute o checkout; ainda assim, o ambiente é sandbox e o PIX retornado não é pagável.
+
+## API REST
+
+Todos os endpoints retornam JSON. Respostas de sucesso usam `{ "data": ... }`. Erros usam `{ "error": { "code", "message", "details?" } }`, com códigos estáveis legíveis por máquina e sem stack traces.
+
+| Método | Endpoint | Descrição |
 | --- | --- | --- |
-| `GET` | `/api/health` | Process liveness (does not check MongoDB) |
-| `GET` | `/api/health/ready` | Database readiness via MongoDB ping (`200` or `503`) |
-| `GET` | `/api/products` | List active products, newest first |
-| `GET` | `/api/products/:id` | Get one active product |
-| `POST` | `/api/orders` | Create a pending order for one active product |
-| `GET` | `/api/orders/:id` | Get the public status view of an order (customer name and email omitted) |
-| `POST` | `/api/payments` | Start a payment for an existing order through the server-configured provider |
-| `GET` | `/api/payments?orderId=` | List payment attempts for one order, newest first |
-| `GET` | `/api/payments/:id` | Get a persisted payment with provider and PIX metadata |
-| `GET` | `/api/openapi.json` | OpenAPI document |
-| `GET` | `/api/docs/` | Interactive Swagger UI |
+| `GET` | `/api/health` | Liveness do processo (não verifica o MongoDB) |
+| `GET` | `/api/health/ready` | Prontidão do banco via ping no MongoDB (`200` ou `503`) |
+| `GET` | `/api/products` | Lista produtos ativos, do mais recente para o mais antigo |
+| `GET` | `/api/products/:id` | Obtém um produto ativo |
+| `POST` | `/api/orders` | Cria um pedido pendente para um produto ativo |
+| `GET` | `/api/orders/:id` | Obtém a visão pública de status do pedido (sem nome/e-mail do cliente) |
+| `POST` | `/api/payments` | Inicia um pagamento para um pedido existente pelo provedor configurado no servidor |
+| `GET` | `/api/payments?orderId=` | Lista tentativas de pagamento de um pedido, da mais recente para a mais antiga |
+| `GET` | `/api/payments/:id` | Obtém um pagamento persistido com metadados de provedor e PIX |
+| `GET` | `/api/openapi.json` | Documento OpenAPI 3.0 em JSON |
+| `GET` | `/api/docs/` | Swagger UI interativo |
 
-Swagger UI at `/api/docs/` documents request schemas, response schemas and status codes for every endpoint.
+A documentação em `/api/docs/` e `/api/openapi.json` descreve parâmetros, corpos de requisição, schemas de resposta, exemplos e códigos HTTP de cada endpoint. O documento OpenAPI está em português e foi alinhado à implementação.
 
-### Example: create an order
+### Exemplo: criar um pedido
 
-Only customer data, product reference and quantity are accepted. Prices, totals, currency and status always come from the server. The checkout page sends only these fields; totals shown after order creation come from the API response.
+Somente dados do cliente, referência do produto e quantidade são aceitos. Preços, totais, moeda e status sempre vêm do servidor. A página de checkout envia apenas esses campos; os totais exibidos após a criação vêm da resposta da API.
 
 ```http
 POST /api/orders
@@ -214,36 +205,36 @@ Content-Type: application/json
 {
   "customerName": "Ada Lovelace",
   "customerEmail": "ada@example.com",
-  "productId": "<24-character MongoDB ObjectId>",
+  "productId": "<ObjectId MongoDB com 24 caracteres hexadecimais>",
   "quantity": 2
 }
 ```
 
-`unitPrice` is read from the persisted product, `totalAmount = unitPrice * quantity`, and `status` starts as `pending`. Unknown fields such as `totalAmount`, `unitPrice`, `currency` or `status` are rejected with `400 VALIDATION_ERROR`.
+`unitPrice` é lido do produto persistido, `totalAmount = unitPrice * quantity` e `status` começa como `pending`. Campos desconhecidos como `totalAmount`, `unitPrice`, `currency` ou `status` são rejeitados com `400 VALIDATION_ERROR`.
 
-The `POST /api/orders` response includes the customer details the caller just submitted. The public status endpoint `GET /api/orders/:id` returns only `id`, `productId`, `quantity`, `unitPrice`, `totalAmount`, `currency`, `status`, `createdAt` and `updatedAt` so the status page never exposes customer PII.
+A resposta de `POST /api/orders` inclui os dados do cliente que o chamador acabou de enviar. O endpoint público `GET /api/orders/:id` retorna apenas `id`, `productId`, `quantity`, `unitPrice`, `totalAmount`, `currency`, `status`, `createdAt` e `updatedAt`, para que a página de status nunca exponha PII do cliente.
 
-### Example: start a payment
+### Exemplo: iniciar um pagamento
 
 ```http
 POST /api/payments
 Content-Type: application/json
 
 {
-  "orderId": "<24-character MongoDB ObjectId>"
+  "orderId": "<ObjectId MongoDB com 24 caracteres hexadecimais>"
 }
 ```
 
-Only `orderId` is accepted; `provider`, `status`, `amount`, `currency`, `instructions` and other fields are rejected with `400 VALIDATION_ERROR`. The provider is selected on the server through `PAYMENT_PROVIDER`, and the amount and currency are copied from the persisted order. The API creates an internal pending payment, calls the configured provider, stores the normalized provider transaction ID, environment, simulation flag and PIX instructions, and returns the updated payment DTO with `201`. The returned status depends on the provider result:
+Somente `orderId` é aceito; `provider`, `status`, `amount`, `currency`, `instructions` e outros campos são rejeitados com `400 VALIDATION_ERROR`. O provedor é selecionado no servidor por `PAYMENT_PROVIDER`, e valor e moeda são copiados do pedido persistido. A API cria um pagamento interno pendente, chama o provedor configurado, persiste o identificador da transação, o ambiente, a indicação de simulação e as instruções PIX normalizadas e retorna o DTO atualizado com `201`. O status retornado depende do resultado do provedor:
 
-| Provider result | Internal status |
+| Resultado do provedor | Status interno |
 | --- | --- |
 | `pending` | `pending` |
-| `approved` | `approved` (via trusted `processing` transition) |
-| `declined` | `rejected` (via trusted `processing` transition) |
+| `approved` | `approved` (via transição confiável `processing`) |
+| `declined` | `rejected` (via transição confiável `processing`) |
 | `failed` | `failed` |
 
-Unknown or malformed provider statuses fail closed and never approve a payment. A sample mock/development response is:
+Status de provedor desconhecidos ou malformados falham de forma fechada e nunca aprovam um pagamento. Um exemplo de resposta com o provedor mock local é:
 
 ```json
 {
@@ -268,21 +259,40 @@ Unknown or malformed provider statuses fail closed and never approve a payment. 
 }
 ```
 
-Staging responses use `provider: "juntos-se-faz"`, `providerEnvironment: "staging"` and `simulated: true`; their PIX codes are simulated and never payable. The adapter persists `instructions` only for pending results and marks every staging/mock instruction as `payable: false`.
+Respostas de staging usam `provider: "juntos-se-faz"`, `providerEnvironment: "staging"` e `simulated: true`; seus códigos PIX são simulados e nunca pagáveis. O adaptador persiste `instructions` apenas para resultados pendentes e marca toda instrução de staging/mock como `payable: false`.
 
-If an active (`pending`, `processing` or `approved`) payment already exists for the order, the API returns `409 PAYMENT_ALREADY_EXISTS` before contacting the provider, and the checkout page treats that order as ready to view on its status page. If the provider fails after the internal payment was created, the record is moved to `failed` through the trusted transition service and the API returns a safe error (`502`/`503`/`504`) with no raw provider body, token or stack trace. A later request for the same order can then create a new attempt. There is intentionally no public endpoint to approve or change payment status, and no public implementation of provider polling.
+Se já existir um pagamento ativo (`pending`, `processing` ou `approved`) para o pedido, a API retorna `409 PAYMENT_ALREADY_EXISTS` antes de contatar o provedor, e o checkout trata o pedido como pronto para visualização na página de status. Se o provedor falhar após a criação do pagamento interno, o registro é movido para `failed` pelo serviço confiável de transição e a API retorna um erro seguro (`502`/`503`/`504`), sem corpo bruto do provedor, token ou stack trace. Não há endpoint público para aprovar ou alterar status de pagamento nem polling público do provedor.
 
-### Example: list payments for an order
+### Exemplo: listar pagamentos de um pedido
 
 ```http
-GET /api/payments?orderId=<24-character MongoDB ObjectId>
+GET /api/payments?orderId=<ObjectId MongoDB com 24 caracteres hexadecimais>
 ```
 
-Returns an array of payments for the order ordered newest first (`createdAt`, then `_id`). It returns an empty array when no payment has been started. This read-only lookup lets the public order status page display the latest payment status and earlier attempts without storing payment identifiers in the browser.
+Retorna um array de pagamentos do pedido, ordenados do mais recente para o mais antigo (`createdAt`, depois `_id`). Retorna um array vazio quando nenhum pagamento foi iniciado. Essa consulta somente leitura permite à página pública de status exibir o pagamento mais recente e as tentativas anteriores sem armazenar identificadores de pagamento no navegador.
+
+### Códigos de erro principais
+
+| Código | HTTP típico | Situação |
+| --- | --- | --- |
+| `VALIDATION_ERROR` | `400` | Corpo, parâmetro ou consulta inválidos, incluindo campos desconhecidos |
+| `INVALID_JSON` | `400` | JSON malformado no corpo da requisição |
+| `PAYLOAD_TOO_LARGE` | `413` | Corpo maior que o limite aceito |
+| `ROUTE_NOT_FOUND` | `404` | Rota inexistente |
+| `PRODUCT_NOT_FOUND` | `404` | Produto inexistente ou inativo em consulta pública |
+| `PRODUCT_INACTIVE` | `409` | Produto existe, mas está inativo ao criar pedido |
+| `ORDER_NOT_FOUND` | `404` | Pedido inexistente |
+| `ORDER_TOTAL_OUT_OF_RANGE` | `400` | Total do pedido excede o intervalo seguro |
+| `ORDER_NOT_ELIGIBLE` | `409` | Pedido não está pendente ou não tem total válido para pagamento |
+| `PAYMENT_ALREADY_EXISTS` | `409` | Já existe pagamento ativo para o pedido |
+| `PAYMENT_NOT_FOUND` | `404` | Pagamento inexistente |
+| `PAYMENT_PROVIDER_TRANSACTION_CONFLICT` | `409` | Transação do provedor já vinculada a outro pagamento |
+| `PROVIDER_*` | `502`/`503`/`504` | Falha normalizada e segura do provedor de pagamento |
+| `INTERNAL_SERVER_ERROR` | `500` | Erro inesperado, com mensagem genérica e sem detalhes internos |
 
 ## Health checks
 
-Application liveness (`GET /api/health`) only confirms the API process is running:
+O liveness (`GET /api/health`) apenas confirma que o processo da API está em execução:
 
 ```json
 {
@@ -292,7 +302,7 @@ Application liveness (`GET /api/health`) only confirms the API process is runnin
 }
 ```
 
-Database readiness (`GET /api/health/ready`) pings MongoDB:
+A prontidão (`GET /api/health/ready`) executa um ping no MongoDB:
 
 ```json
 {
@@ -303,72 +313,106 @@ Database readiness (`GET /api/health/ready`) pings MongoDB:
 }
 ```
 
-When MongoDB is unavailable it returns `503` with `"status": "not_ready"` and `"database": "disconnected"`, while liveness keeps returning `200`. On startup the API connects to MongoDB and initializes collections/indexes before listening; connection failure exits the process with an error.
+Quando o MongoDB está indisponível, a prontidão retorna `503` com `"status": "not_ready"` e `"database": "disconnected"`, enquanto o liveness continua retornando `200`. Na inicialização, a API conecta ao MongoDB e inicializa collections/índices antes de ouvir requisições; falha de conexão encerra o processo com erro.
 
-In PowerShell, use `Invoke-RestMethod http://localhost:5000/api/health`.
+No PowerShell, use `Invoke-RestMethod http://localhost:5000/api/health`.
 
-## Tests
+## Scripts disponíveis
+
+Execute a partir da raiz:
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Inicia frontend e backend em modo watch |
+| `npm run seed` | Insere os produtos digitais iniciais (idempotente) |
+| `npm test` | Executa os testes do frontend e depois os testes de integração do backend |
+| `npm run build` | Compila o frontend e depois o backend |
+| `npm run lint` | Executa o ESLint em todo o repositório |
+| `npm run typecheck` | Executa a verificação estrita de TypeScript nos dois workspaces |
+
+Cada workspace também expõe scripts próprios:
 
 ```bash
-npm test
+# Frontend
+npm run dev -w @pixelmarket/client
+npm run build -w @pixelmarket/client
+npm run preview -w @pixelmarket/client
+npm run test -w @pixelmarket/client
+npm run test:watch -w @pixelmarket/client
+npm run lint -w @pixelmarket/client
+npm run typecheck -w @pixelmarket/client
+
+# Backend
+npm run dev -w @pixelmarket/server
+npm run build -w @pixelmarket/server
+npm run start -w @pixelmarket/server
+npm run seed -w @pixelmarket/server
+npm run test -w @pixelmarket/server
+npm run test:watch -w @pixelmarket/server
+npm run lint -w @pixelmarket/server
+npm run typecheck -w @pixelmarket/server
 ```
 
-`npm test` runs the frontend test suite first, then the backend integration suite.
+## Testes, lint, typecheck e build
 
-### Frontend tests
+Validação executada nesta revisão em 31/12/2026, a partir da raiz, após `npm ci`:
 
-Vitest runs in a jsdom environment with Testing Library and `fetch` mocked per test; no backend or network is required. Coverage includes:
+| Verificação | Resultado medido |
+| --- | --- |
+| `npm ci` | 456 pacotes instalados; 0 vulnerabilidades reportadas |
+| `npm run lint` | Concluído sem erros |
+| `npm run typecheck` | Concluído sem erros em cliente e servidor |
+| `npm run build` | Frontend compilado (`dist/index.html`, CSS e JS) e backend compilado para `dist/` sem erros |
+| `npm test` — frontend | 5 arquivos de teste, 36 testes aprovados |
+| `npm test` — backend | 10 arquivos de teste, 133 testes aprovados (total de 169 testes) |
+| Seed em banco limpo de validação | 6 produtos inseridos, 0 existentes |
+| Smoke da API (`:5000`, MongoDB local) | `/api/health` = `ok`, `/api/health/ready` = `ready`, `/api/docs/` = `200`, `/api/openapi.json` = OpenAPI 3.0.3; pedido e pagamento mock criados com `201`; pagamento `pending`/`mock`/`simulated: true`/`payable: false`; `POST .../approve` e `PATCH /api/payments/:id` = `404` |
+| Inicialização inválida | `PAYMENT_PROVIDER=juntos-se-faz` sem token encerrou com código `1` e mensagem de ambiente inválido |
+| Fluxo manual em navegador | Catálogo → detalhes → checkout com validação sem POST → criação de pedido e pagamento mock → página de status pendente com aviso de simulação e PIX não pagável → “Atualizar status” manteve o status pendente; sem erros no console |
 
-- Storefront product listing, loading, empty and error/retry states
-- Product details, unavailable/invalid products and loading errors
-- Checkout form validation with no order request on invalid input
-- Order creation payload containing no client pricing fields
-- Duplicate-submission blocking while a request is in flight
-- Order failure preserving form context and payment retry creating no second order
-- Payment initiation, retries, provider failure messages and every payment status (`pending`, `processing`, `approved`, `rejected`, `cancelled`, `failed`)
-- Provider/environment labels, staging and mock simulation notices, simulated PIX instructions, missing PIX instructions, terminal payments without PIX and legacy manual records
-- Order status missing order, network errors and refresh behavior
-- Central API client URL, envelope, error and network handling
+O fluxo de navegador foi executado em Chromium via OpenCode em viewport desktop, contra a API em `:5001` usando o banco isolado `pixelmarket_stage5_validation` com seed limpo, e frontend Vite em `:5173`. A responsividade foi implementada com breakpoints mobile-first e validada por inspeção de código e testes de UI em jsdom, mas não houve emulação manual de viewport móvel nesta revisão.
 
-### Backend tests
+### Testes do frontend
 
-The integration tests use Vitest and Supertest against a real isolated MongoDB database named `pixelmarket_test` on `127.0.0.1:27017`. The suite refuses to run against a database whose name does not end in `_test`, clears collections between tests and drops the test database on teardown. All payment gateway tests use a mocked `fetch` or a fake `PaymentProvider`; no test calls the real Juntos Se Faz staging API or needs real credentials, and the test environment runs with `PAYMENT_PROVIDER=mock`.
+Vitest com ambiente jsdom, Testing Library e `fetch` mockado por teste; não requer backend nem rede. A cobertura inclui:
 
-Backend coverage includes provider configuration validation (mock default, missing/blank token failures, timeout bounds), the mock provider staying pending, the Juntos Se Faz adapter URL/method/Bearer header/amount conversion/currency/reference/PIX method, absence of a `status` or customer fields in gateway requests, response validation, status mapping, unknown-status fail-closed behavior, timeouts, network failures, HTTP error mapping, PIX and transaction ID persistence, duplicate transaction conflicts, provider failures after internal creation, valid trusted transitions, duplicate-payment protection and safe serialization of provider errors.
+- catálogo com listagem, carregamento, vazio, erro e nova tentativa;
+- detalhes do produto, indisponibilidade/ID inválido, carregamento e erro;
+- validação do formulário de checkout sem requisição de pedido para entrada inválida;
+- payload de criação de pedido sem campos de preço calculados pelo cliente;
+- bloqueio de envio duplicado enquanto a requisição está em andamento;
+- falha na criação do pedido preservando o contexto do formulário e nova tentativa de pagamento sem criar segundo pedido;
+- início e nova tentativa de pagamento, mensagens seguras de falha do provedor e todos os status de pagamento (`pending`, `processing`, `approved`, `rejected`, `cancelled`, `failed`);
+- rótulos de provedor/ambiente, avisos de simulação de staging e mock, instruções PIX simuladas, ausência de instruções PIX, pagamentos terminais sem PIX e registros legados `manual`;
+- pedido ausente na página de status, erros de rede e comportamento de atualização;
+- URL, envelope, erros e respostas de rede/malformadas do cliente HTTP central.
 
-To use another test connection string with the same safety rule, set `MONGODB_TEST_URI`:
+### Testes do backend
+
+Os testes de integração usam Vitest e Supertest contra um banco MongoDB real e isolado chamado `pixelmarket_test` em `127.0.0.1:27017`. A suíte se recusa a rodar contra banco cujo nome não termine em `_test`, limpa as collections entre os testes e remove o banco de teste ao final. Todos os testes de gateway usam `fetch` mockado ou um `PaymentProvider` falso; nenhum teste chama a API real de staging da Juntos Se Faz nem precisa de credenciais reais, e o ambiente de teste roda com `PAYMENT_PROVIDER=mock`.
+
+A cobertura do backend inclui: validação de configuração de provedor (mock padrão, token ausente/em branco, limites de timeout), provedor mock permanecendo pendente, contrato do adaptador Juntos Se Faz (URL, método, Bearer, conversão de centavos, moeda, referência, PIX, ausência de `status` e dados de cliente), validação de resposta, mapeamento de status, falha fechada para status desconhecido, timeouts, falhas de rede, mapeamento de erros HTTP, persistência de PIX e transação, conflitos de transação, falhas do provedor após a criação interna, transições confiáveis válidas, proteção contra pagamento duplicado e serialização segura de erros do provedor.
+
+Para usar outra string de conexão de teste com a mesma regra de segurança, defina `MONGODB_TEST_URI`:
 
 ```powershell
 $env:MONGODB_TEST_URI = "mongodb://127.0.0.1:27017/pixelmarket_test"
 npm test
 ```
 
-## Stage 4 scope
+## Limitações conhecidas e decisões de escopo
 
-Included:
+- **Sem confirmação de pagamento real:** o mock e o staging da Juntos Se Faz são simulados; nenhum pagamento real é aprovado, liquidado ou transferido. A interface e a API deixam isso explícito.
+- **Staging ao vivo não verificado:** o adaptador está implementado e testado com respostas mockadas, mas não foi executado contra o gateway real porque não havia `JUNTOS_SEFAZ_API_TOKEN` disponível. Não há afirmação de sucesso em staging ao vivo.
+- **Sem autenticação, admin, downloads ou carrinho:** o projeto tem um produto por pedido e não implementa contas, painel administrativo, entrega de arquivos, carrinho multi-item nem gestão de catálogo.
+- **Sem webhooks, polling automático ou callbacks:** não há endpoint de callback, então o requisito condicional de callback seguro não se aplica. O status é atualizado manualmente na página de pedido, que relê os registros persistidos.
+- **Sem endpoint público de aprovação:** não existe rota para aprovar, recusar ou alterar status de pagamento; transições ocorrem apenas em serviço interno confiável.
+- **Moeda dos dados de exemplo:** os produtos de seed usam `currency: "USD"` e a interface formata valores com `Intl.NumberFormat('pt-BR')`; a semântica financeira da API não foi alterada nesta etapa.
+- **Responsividade:** o layout é mobile-first, mas a validação manual desta revisão cobriu viewport desktop; não houve teste manual em dispositivo móvel real.
+- **Produção:** não há configuração de deploy, rate limiting, observabilidade avançada, fila ou processamento assíncrono.
 
-- Provider abstraction with normalized input/result/error types and a server-side factory driven by `PAYMENT_PROVIDER`
-- Local `mock` provider (default) that is explicitly identifiable, returns pending only and never auto-approves
-- Juntos Se Faz staging adapter for `POST /payments` using Bearer auth, PIX requests, integer-cent to decimal conversion at the provider boundary, response validation, status mapping, timeout and safe error normalization
-- Payment creation flow that creates the internal record first, calls the configured provider, persists transaction/environment/simulation/PIX metadata, applies valid status transitions only through `transitionPaymentStatus` and marks the payment failed if provider initiation fails
-- Extended payment DTO/model with `providerEnvironment`, `simulated` and safe `instructions` (`method`, `code`, `payable`), including serialization of legacy `manual` records
-- Frontend order status panel showing provider/environment, explicit staging/mock simulation labels, non-payable PIX instructions when available, graceful missing-PIX handling and provider failure states
-- Environment validation and `.env.example` placeholders, OpenAPI updates, architecture/README documentation and mocked-fetch provider tests
+## Transparência sobre uso de IA
 
-Deliberately not included:
+O código, os testes e a documentação deste repositório foram produzidos com assistência de IA (agente de codificação OpenCode, com modelo DeepSeek) sob direção do desenvolvedor. A IA auxiliou na leitura da documentação oficial do gateway Juntos Se Faz, na implementação do fluxo de pagamentos, na tradução da interface e da documentação para pt-BR e na execução de verificações locais. O desenvolvedor continua responsável por revisar, validar e aceitar todas as mudanças. Nenhuma credencial real de staging foi disponibilizada à IA, nenhum pagamento real foi realizado e nenhuma saída gerada por IA substitui revisão humana.
 
-- Real money movement, real PIX settlement or production gateway credentials
-- Webhook handling, public provider polling, automatic approval or public payment-status mutation endpoints (calls to gateway approve/decline endpoints are never made)
-- Authentication, admin management, shopping cart, multi-item orders or user accounts
-- Silent fallback to mock when a configured gateway fails
-- Storing customers, tokens or order state in browser storage
-
-### Staging verification status
-
-The Juntos Se Faz adapter is credential-ready for the public staging gateway, but this repository contains no real staging token. Automated verification uses mocked `fetch` responses that follow the official gateway documentation plus local mock-provider runs. A live staging request was not executed as part of this stage's automated checks; to try it, set `PAYMENT_PROVIDER=juntos-se-faz` and a real `JUNTOS_SEFAZ_API_TOKEN` in `server/.env`, then run the checkout flow. Staging operations are simulated and not persisted, and the returned PIX codes cannot transfer money.
-
-## AI usage
-
-Stage 4's code, tests and documentation were produced with AI assistance (an OpenCode coding agent) under the developer's direction. The AI assistant inspected the official Juntos Se Faz gateway documentation, implemented the provider abstraction, adapters, payment flow, frontend presentation, tests and docs, and ran the local checks. The developer remains responsible for reviewing, validating and accepting all changes before production use. No AI-assisted output should be treated as a substitute for human review, and no real staging credentials were available to the assistant for live verification.
-
-See [docs/architecture.md](docs/architecture.md) for frontend architecture, backend schemas, indexes, payment architecture and design decisions.
+Consulte [docs/architecture.md](docs/architecture.md) para arquitetura do frontend, schemas, índices, fluxo de pagamento e decisões técnicas, e [docs/FINAL-REVIEW.md](docs/FINAL-REVIEW.md) para a matriz de requisitos, evidências e pendências da revisão final.
