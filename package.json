@@ -15,7 +15,7 @@
     "build": "npm run build -w @pixelmarket/client && npm run build -w @pixelmarket/server",
     "lint": "eslint .",
     "typecheck": "npm run typecheck -w @pixelmarket/client && npm run typecheck -w @pixelmarket/server",
-    "test": "npm run test -w @pixelmarket/server",
+    "test": "npm run test -w @pixelmarket/client && npm run test -w @pixelmarket/server",
     "seed": "npm run seed -w @pixelmarket/server"
   },
   "devDependencies": {

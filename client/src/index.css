@@ -1,1 +1,62 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+
+  --color-paper: #f6f3ed;
+  --color-paper-deep: #eeE8dc;
+  --color-surface: #fffdf9;
+  --color-ink: #1b1a17;
+  --color-ink-soft: #665f55;
+  --color-line: #e4ddd0;
+  --color-accent: #d24d2b;
+  --color-accent-strong: #b43b1d;
+  --color-accent-soft: #f8e5dd;
+  --color-success: #1e7252;
+  --color-success-soft: #e2f2ea;
+  --color-warning: #9a5b0a;
+  --color-warning-soft: #fdf0d5;
+  --color-info: #1d5f8a;
+  --color-info-soft: #e2f0f8;
+  --color-danger: #a12f25;
+  --color-danger-soft: #fbe6e2;
+
+  --shadow-card: 0 1px 2px rgb(27 26 23 / 0.04), 0 12px 32px -20px rgb(27 26 23 / 0.2);
+  --shadow-lift: 0 2px 4px rgb(27 26 23 / 0.05), 0 26px 50px -24px rgb(27 26 23 / 0.3);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-width: 320px;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+}
+
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
