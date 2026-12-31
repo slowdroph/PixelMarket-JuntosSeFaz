@@ -1,14 +1,16 @@
-import type { PaymentStatus } from '../payment.types.js';
+import type {
+  ConfiguredPaymentProviderName,
+  PaymentInstructions,
+  PaymentStatus,
+  ProviderEnvironment,
+} from '../payment.types.js';
 
 export interface InitiatePaymentInput {
   readonly paymentId: string;
   readonly orderId: string;
+  /** Amount in integer cents. Adapters convert at the provider boundary. */
   readonly amount: number;
   readonly currency: string;
-  readonly customer: {
-    readonly name: string;
-    readonly email: string;
-  };
 }
 
 /**
@@ -18,15 +20,18 @@ export interface InitiatePaymentInput {
 export interface ProviderPaymentResult {
   readonly providerTransactionId: string | null;
   readonly status: PaymentStatus;
+  readonly providerEnvironment: ProviderEnvironment;
+  readonly simulated: boolean;
+  readonly instructions: PaymentInstructions | null;
 }
 
 /**
- * Contract for future payment gateway adapters. Implementations own all
+ * Contract for payment gateway adapters. Implementations own all
  * provider-specific transport and payload details; callers only see
  * normalized results or a PaymentProviderError.
  */
 export interface PaymentProvider {
-  readonly name: string;
+  readonly name: ConfiguredPaymentProviderName;
   initiatePayment(input: InitiatePaymentInput): Promise<ProviderPaymentResult>;
 }
 

@@ -15,9 +15,37 @@ export const ACTIVE_PAYMENT_STATUSES = [
   'approved',
 ] as const satisfies readonly PaymentStatus[];
 
-export const PAYMENT_PROVIDERS = ['manual'] as const;
+export const CONFIGURED_PAYMENT_PROVIDERS = [
+  'mock',
+  'juntos-se-faz',
+] as const;
+
+export type ConfiguredPaymentProviderName =
+  (typeof CONFIGURED_PAYMENT_PROVIDERS)[number];
+
+// "manual" is kept as a legacy provider key for payments created before the
+// gateway integration. New payments always use the configured provider.
+export const PAYMENT_PROVIDERS = [
+  'manual',
+  ...CONFIGURED_PAYMENT_PROVIDERS,
+] as const;
 
 export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number];
+
+export const PROVIDER_ENVIRONMENTS = ['staging', 'mock'] as const;
+
+export type ProviderEnvironment = (typeof PROVIDER_ENVIRONMENTS)[number];
+
+export const PAYMENT_INSTRUCTION_METHODS = ['pix'] as const;
+
+export type PaymentInstructionMethod =
+  (typeof PAYMENT_INSTRUCTION_METHODS)[number];
+
+export interface PaymentInstructions {
+  method: PaymentInstructionMethod;
+  code: string;
+  payable: boolean;
+}
 
 const ALLOWED_PAYMENT_TRANSITIONS: Record<
   PaymentStatus,

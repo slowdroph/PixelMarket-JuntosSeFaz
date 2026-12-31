@@ -79,19 +79,26 @@ describe('payment status transition rules', () => {
 });
 
 describe('POST /api/payments', () => {
-  it('creates a pending payment using the order amount and currency', async () => {
+  it('creates a payment using the order amount, currency and configured mock provider', async () => {
     const order = await createOrderForPayment(3333, 3);
 
     const response = await request(app)
       .post('/api/payments')
-      .send({ orderId: order.id, provider: 'manual' })
+      .send({ orderId: order.id })
       .expect(201);
     const payment = parseBody(paymentResponseSchema, response).data;
 
     expect(payment).toMatchObject({
       orderId: order.id,
-      provider: 'manual',
-      providerTransactionId: null,
+      provider: 'mock',
+      providerTransactionId: `mock_${payment.id}`,
+      providerEnvironment: 'mock',
+      simulated: true,
+      instructions: {
+        method: 'pix',
+        code: `MOCK_PIX_NOT_PAYABLE_${payment.id}`,
+        payable: false,
+      },
       amount: 9999,
       currency: 'USD',
       status: 'pending',
@@ -103,15 +110,26 @@ describe('POST /api/payments', () => {
     const fetched = parseBody(paymentResponseSchema, getResponse).data;
 
     expect(fetched).toEqual(payment);
+
+    const listResponse = await request(app)
+      .get('/api/payments')
+      .query({ orderId: order.id })
+      .expect(200);
+    const listed = parseBody(paymentListResponseSchema, listResponse).data;
+
+    expect(listed).toEqual([payment]);
   });
 
-  it('defaults the provider to manual', async () => {
+  it('uses the server-configured mock provider and never auto-approves', async () => {
     const order = await createOrderForPayment();
 
     const payment = await createPendingPayment(order.id);
 
-    expect(payment.provider).toBe('manual');
+    expect(payment.provider).toBe('mock');
+    expect(payment.providerEnvironment).toBe('mock');
+    expect(payment.simulated).toBe(true);
     expect(payment.status).toBe('pending');
+    expect(payment.instructions?.payable).toBe(false);
   });
 
   const forbiddenFields: ReadonlyArray<readonly [string, Record<string, unknown>]> =
@@ -120,6 +138,9 @@ describe('POST /api/payments', () => {
       ['amount', { amount: 1 }],
       ['currency', { currency: 'EUR' }],
       ['providerTransactionId', { providerTransactionId: 'client-txn' }],
+      ['provider', { provider: 'manual' }],
+      ['providerEnvironment', { providerEnvironment: 'staging' }],
+      ['instructions', { instructions: { method: 'pix', code: 'x' } }],
     ];
 
   it.each(forbiddenFields)(
@@ -138,7 +159,7 @@ describe('POST /api/payments', () => {
     },
   );
 
-  it('rejects an unsupported provider', async () => {
+  it('rejects an unsupported provider payload', async () => {
     const order = await createOrderForPayment();
 
     const response = await request(app)
@@ -148,6 +169,19 @@ describe('POST /api/payments', () => {
     const body = parseBody(errorResponseSchema, response);
 
     expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(await PaymentModel.countDocuments()).toBe(0);
+  });
+
+  it('rejects an order whose total is not eligible for payment', async () => {
+    const order = await createOrderForPayment(0, 1);
+
+    const response = await request(app)
+      .post('/api/payments')
+      .send({ orderId: order.id })
+      .expect(409);
+    const body = parseBody(errorResponseSchema, response);
+
+    expect(body.error.code).toBe('ORDER_NOT_ELIGIBLE');
     expect(await PaymentModel.countDocuments()).toBe(0);
   });
 
@@ -188,7 +222,7 @@ describe('POST /api/payments', () => {
     await expect(
       PaymentModel.create({
         order: order.id,
-        provider: 'manual',
+        provider: 'mock',
         amount: order.totalAmount,
         currency: order.currency,
         status: 'pending',
@@ -379,6 +413,31 @@ describe('trusted payment status transitions', () => {
 });
 
 describe('GET /api/payments/:id', () => {
+  it('serializes legacy manual payments with safe default provider metadata', async () => {
+    const order = await createOrderForPayment();
+    const legacyPayment = await PaymentModel.create({
+      order: order.id,
+      provider: 'manual',
+      amount: order.totalAmount,
+      currency: order.currency,
+      status: 'pending',
+    });
+
+    const response = await request(app)
+      .get(`/api/payments/${legacyPayment._id.toString()}`)
+      .expect(200);
+    const payment = parseBody(paymentResponseSchema, response).data;
+
+    expect(payment).toMatchObject({
+      provider: 'manual',
+      providerTransactionId: null,
+      providerEnvironment: null,
+      simulated: false,
+      instructions: null,
+      status: 'pending',
+    });
+  });
+
   it('returns 400 for an invalid identifier and 404 for a missing payment', async () => {
     const invalidResponse = await request(app)
       .get('/api/payments/not-an-object-id')

@@ -70,8 +70,15 @@ const publicOrderExample = {
 const paymentExample = {
   id: '64b7f0c2a1b2c3d4e5f6071a',
   orderId: '64b7f0c2a1b2c3d4e5f60719',
-  provider: 'manual',
-  providerTransactionId: null,
+  provider: 'juntos-se-faz',
+  providerTransactionId: 'payments_0123456789abcdef',
+  providerEnvironment: 'staging',
+  simulated: true,
+  instructions: {
+    method: 'pix',
+    code: 'SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef',
+    payable: false,
+  },
   amount: 9800,
   currency: 'USD',
   status: 'pending',
@@ -97,7 +104,7 @@ export const openApiDocument = {
     title: 'PixelMarket API',
     version: '0.1.0',
     description:
-      'REST API for the PixelMarket digital products storefront. Covers products, single-product orders and pending payment intents, including payment lookup by order for the order status page. No authentication is implemented yet, and there is no public endpoint for changing payment status.',
+      'REST API for the PixelMarket digital products storefront. Covers products, single-product orders and payment attempts initiated through a server-configured provider (local mock or the Juntos Se Faz staging gateway), including payment lookup by order for the order status page. Staging and mock payments are simulated and cannot transfer real money. No authentication is implemented yet, and there is no public endpoint for changing payment status.',
   },
   servers: [
     {
@@ -112,7 +119,7 @@ export const openApiDocument = {
     {
       name: 'Payments',
       description:
-        'Payment intents tied to orders. Public requests can create a pending payment and read it; status changes are restricted to trusted backend services.',
+        'Payment attempts tied to orders. Public requests can start a payment through the server-configured provider and read persisted attempts; status changes are restricted to trusted backend services. Staging and mock payments are simulated.',
     },
     { name: 'Documentation', description: 'OpenAPI document and interactive API reference.' },
   ],
@@ -315,17 +322,17 @@ export const openApiDocument = {
       },
       post: {
         tags: ['Payments'],
-        summary: 'Create a pending payment',
+        summary: 'Start a payment for an order',
         description:
-          'Creates a pending payment for an existing order. Amount and currency are copied from the order; status always starts as pending. Only one active (pending, processing or approved) payment may exist per order. No gateway is contacted and no client-supplied status or financial field is accepted.',
+          'Creates an internal payment record for an existing order and initiates it with the provider configured on the server (PAYMENT_PROVIDER: "mock" or "juntos-se-faz"). Amount and currency are copied from the order and the payment identifier is sent to the gateway as its reference. The provider transaction identifier, environment, simulation flag and, when pending, PIX instructions are persisted and returned. Staging and mock PIX codes are simulated and cannot transfer real money. Only one active (pending, processing or approved) payment may exist per order. No client-supplied status, provider, financial field or customer data is accepted. If the provider fails after the internal record is created, the payment is moved to the terminal "failed" state and a safe provider error is returned.',
         operationId: 'createPayment',
         requestBody: jsonRequest('#/components/schemas/CreatePaymentRequest', {
           orderId: '64b7f0c2a1b2c3d4e5f60719',
-          provider: 'manual',
         }),
         responses: {
           '201': {
-            description: 'The payment was created with status pending.',
+            description:
+              'The payment record was created and the configured provider result was persisted. The returned status reflects the normalized provider result (pending, processing, approved, rejected or failed).',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/PaymentResponse' },
@@ -334,10 +341,21 @@ export const openApiDocument = {
             },
           },
           '400': errorResponse(
-            'Validation failed, including an invalid order identifier, unsupported provider or unknown fields such as status, amount or currency.',
+            'Validation failed, including an invalid order identifier or unknown fields such as status, provider, amount or currency.',
           ),
           '404': errorResponse('Referenced order was not found.'),
-          '409': errorResponse('An active payment already exists for this order.'),
+          '409': errorResponse(
+            'The order is not eligible, an active payment already exists for this order, or the provider transaction is already recorded.',
+          ),
+          '502': errorResponse(
+            'The payment provider rejected the request, returned malformed data or reported an unknown status. The internal payment is marked failed when it was already created.',
+          ),
+          '503': errorResponse(
+            'The payment provider is unavailable or rate limited. The internal payment is marked failed when it was already created.',
+          ),
+          '504': errorResponse(
+            'The payment provider timed out. The internal payment is marked failed when it was already created.',
+          ),
           '500': errorResponse('Unexpected server error.'),
         },
       },
@@ -653,19 +671,32 @@ export const openApiDocument = {
         additionalProperties: false,
         required: ['orderId'],
         description:
-          'Only orderId and provider are accepted. Amount, currency and status come from trusted server data.',
+          'Only orderId is accepted. The provider is selected on the server through PAYMENT_PROVIDER, and amount, currency, reference and status come from trusted server data.',
         properties: {
           orderId: {
             type: 'string',
             pattern: '^[0-9a-fA-F]{24}$',
             example: '64b7f0c2a1b2c3d4e5f60719',
           },
-          provider: {
+        },
+      },
+      PaymentInstructions: {
+        type: 'object',
+        additionalProperties: false,
+        description:
+          'Normalized payment instructions returned by the provider. In the staging and mock environments the PIX code is simulated and cannot transfer real money.',
+        required: ['method', 'code', 'payable'],
+        properties: {
+          method: { type: 'string', enum: ['pix'] },
+          code: {
             type: 'string',
-            enum: ['manual'],
-            default: 'manual',
             description:
-              'Payment provider key. Only "manual" is available in this stage; gateway providers will be added behind the PaymentProvider interface.',
+              'PIX code returned by the provider. Staging and mock codes are simulated and not payable.',
+          },
+          payable: {
+            type: 'boolean',
+            description:
+              'Whether the instructions can be used to transfer real money. Always false for staging and mock providers.',
           },
         },
       },
@@ -677,6 +708,9 @@ export const openApiDocument = {
           'orderId',
           'provider',
           'providerTransactionId',
+          'providerEnvironment',
+          'simulated',
+          'instructions',
           'amount',
           'currency',
           'status',
@@ -686,12 +720,35 @@ export const openApiDocument = {
         properties: {
           id: { type: 'string', pattern: '^[0-9a-f]{24}$' },
           orderId: { type: 'string', pattern: '^[0-9a-f]{24}$' },
-          provider: { type: 'string', enum: ['manual'] },
+          provider: {
+            type: 'string',
+            enum: ['manual', 'mock', 'juntos-se-faz'],
+            description:
+              '"mock" is the local provider, "juntos-se-faz" is the staging gateway adapter and "manual" identifies legacy records created before gateway integration.',
+          },
           providerTransactionId: {
             type: 'string',
             nullable: true,
             description:
-              'Transaction identifier assigned by a payment provider once one is integrated.',
+              'Transaction identifier assigned by the payment provider. Null when none was persisted.',
+          },
+          providerEnvironment: {
+            type: 'string',
+            enum: ['staging', 'mock'],
+            nullable: true,
+            description:
+              'Environment reported by the provider. Null for legacy manual records or when provider initiation failed before a result was stored.',
+          },
+          simulated: {
+            type: 'boolean',
+            description:
+              'True when the provider reported a simulated payment (staging or mock).',
+          },
+          instructions: {
+            allOf: [{ $ref: '#/components/schemas/PaymentInstructions' }],
+            nullable: true,
+            description:
+              'PIX instructions for pending payments, or null when unavailable, not applicable or for terminal results.',
           },
           amount: {
             type: 'integer',

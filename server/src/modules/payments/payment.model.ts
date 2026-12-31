@@ -7,22 +7,51 @@ import {
 import { CURRENCY_PATTERN } from '../../common/validation.js';
 import {
   ACTIVE_PAYMENT_STATUSES,
+  PAYMENT_INSTRUCTION_METHODS,
   PAYMENT_PROVIDERS,
   PAYMENT_STATUSES,
+  PROVIDER_ENVIRONMENTS,
+  type PaymentInstructions,
   type PaymentProviderName,
   type PaymentStatus,
+  type ProviderEnvironment,
 } from './payment.types.js';
 
 export interface Payment {
   order: Types.ObjectId;
   provider: PaymentProviderName;
   providerTransactionId?: string;
+  providerEnvironment?: ProviderEnvironment;
+  simulated?: boolean;
+  instructions?: PaymentInstructions;
   amount: number;
   currency: string;
   status: PaymentStatus;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const paymentInstructionsSchema = new Schema<PaymentInstructions>(
+  {
+    method: {
+      type: String,
+      required: true,
+      enum: [...PAYMENT_INSTRUCTION_METHODS],
+    },
+    code: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 4096,
+    },
+    payable: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+  },
+  { _id: false },
+);
 
 const paymentSchema = new Schema<Payment>(
   {
@@ -42,6 +71,16 @@ const paymentSchema = new Schema<Payment>(
       type: String,
       trim: true,
       maxlength: 255,
+    },
+    providerEnvironment: {
+      type: String,
+      enum: [...PROVIDER_ENVIRONMENTS],
+    },
+    simulated: {
+      type: Boolean,
+    },
+    instructions: {
+      type: paymentInstructionsSchema,
     },
     amount: {
       type: Number,

@@ -103,12 +103,23 @@ export const paymentStatusSchema = z.enum([
   'failed',
 ]);
 
+export const paymentInstructionsSchema = z
+  .object({
+    method: z.literal('pix'),
+    code: z.string().min(1),
+    payable: z.boolean(),
+  })
+  .strict();
+
 export const paymentSchema = z
   .object({
     id: objectIdSchema,
     orderId: objectIdSchema,
-    provider: z.literal('manual'),
+    provider: z.enum(['manual', 'mock', 'juntos-se-faz']),
     providerTransactionId: z.string().nullable(),
+    providerEnvironment: z.enum(['staging', 'mock']).nullable(),
+    simulated: z.boolean(),
+    instructions: paymentInstructionsSchema.nullable(),
     amount: z.number().int().nonnegative(),
     currency: z.string().regex(/^[A-Z]{3}$/),
     status: paymentStatusSchema,
