@@ -1,0 +1,29 @@
+{
+  "name": "pixelmarket",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PixelMarket digital products e-commerce monorepo",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names client,server --prefix-colors cyan,green \"npm run dev -w @pixelmarket/client\" \"npm run dev -w @pixelmarket/server\"",
+    "build": "npm run build -w @pixelmarket/client && npm run build -w @pixelmarket/server",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck -w @pixelmarket/client && npm run typecheck -w @pixelmarket/server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0"
+  }
+}
