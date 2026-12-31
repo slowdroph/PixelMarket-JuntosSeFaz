@@ -404,4 +404,53 @@ describe('CheckoutPage', () => {
       body: { orderId: ORDER_ID },
     });
   });
+
+  it('shows a safe provider failure message and lets the user start a new payment attempt', async () => {
+    const finalPayment = makePayment('pending', { amount: 4900 });
+    const api = createCheckoutApi({
+      payment: finalPayment,
+      onPayment: (_request, attempt) => {
+        if (attempt === 1) {
+          return apiFailure(
+            504,
+            'PROVIDER_TIMEOUT',
+            'The payment provider did not respond in time. Please try again.',
+          );
+        }
+
+        return apiSuccess(finalPayment, 201);
+      },
+    });
+    const user = userEvent.setup();
+
+    renderApp([`/checkout/${PRODUCT_ID}`]);
+    await fillCheckoutForm(user);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Place order and start payment',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Your order is in.' }),
+    ).toBeInTheDocument();
+
+    const alert = await screen.findByRole('alert');
+
+    expect(alert).toHaveTextContent('Payment not started');
+    expect(alert).toHaveTextContent(
+      'Your order was created, but the payment could not be started. The payment provider did not respond in time. Please try again.',
+    );
+    expect(alert).not.toHaveTextContent(/raw|stack|token/i);
+    expect(screen.getByRole('button', { name: 'Try payment again' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Try payment again' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+    ).toBeInTheDocument();
+    expect(postRequests(api, '/api/orders')).toHaveLength(1);
+    expect(postRequests(api, '/api/payments')).toHaveLength(2);
+  }, 15_000);
 });

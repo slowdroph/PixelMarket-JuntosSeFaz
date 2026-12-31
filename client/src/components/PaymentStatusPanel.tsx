@@ -1,9 +1,12 @@
-import type { Payment } from '../types/payment';
+import type {
+  Payment,
+  PaymentProvider,
+  ProviderEnvironment,
+} from '../types/payment';
 import { formatCurrency } from '../utilities/formatCurrency';
 import {
-  PAYMENT_NOT_STARTED_PRESENTATION,
-  PAYMENT_STATUS_PRESENTATION,
-  type StatusPresentation,
+  getPaymentPresentation,
+  isSimulatedPayment,
   type StatusTone,
 } from '../utilities/status';
 
@@ -13,6 +16,36 @@ const TONE_ICON_CLASSES: Record<StatusTone, string> = {
   warning: 'bg-warning-soft text-warning',
   success: 'bg-success-soft text-success',
   danger: 'bg-danger-soft text-danger',
+};
+
+const PROVIDER_LABELS: Record<PaymentProvider, string> = {
+  manual: 'Manual payment',
+  mock: 'Mock provider',
+  'juntos-se-faz': 'Juntos Se Faz',
+};
+
+const ENVIRONMENT_LABELS: Record<ProviderEnvironment, string> = {
+  staging: 'Staging (simulated)',
+  mock: 'Mock (local simulation)',
+};
+
+const ENVIRONMENT_NOTICES: Record<
+  ProviderEnvironment,
+  { title: string; body: string }
+> = {
+  staging: {
+    title: 'Staging environment — simulated payment',
+    body: 'The Juntos Se Faz staging gateway simulates operations and does not persist them. This is not a real payment confirmation: no real money is moved, and simulated PIX codes cannot be paid or transfer real money.',
+  },
+  mock: {
+    title: 'Mock environment — local simulation',
+    body: 'The local mock provider was used, so no payment gateway was contacted. This is not a real payment confirmation: no real money is moved, and mock PIX codes cannot be paid or transfer real money.',
+  },
+};
+
+const GENERIC_SIMULATION_NOTICE = {
+  title: 'Simulated payment',
+  body: 'This payment was simulated. It is not a real payment confirmation and no real money was moved.',
 };
 
 function StatusIcon({ tone }: { tone: StatusTone }) {
@@ -47,22 +80,26 @@ function StatusIcon({ tone }: { tone: StatusTone }) {
   );
 }
 
-function getPresentation(payment: Payment | null): StatusPresentation {
-  if (payment === null) {
-    return PAYMENT_NOT_STARTED_PRESENTATION;
-  }
-
-  return PAYMENT_STATUS_PRESENTATION[payment.status];
-}
-
 interface PaymentStatusPanelProps {
   payment: Payment | null;
 }
 
 export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
-  const presentation = getPresentation(payment);
+  const presentation = getPaymentPresentation(payment);
   const isInProgress =
     presentation.tone === 'warning' || presentation.tone === 'info';
+  const simulated = payment !== null && isSimulatedPayment(payment);
+  const notice =
+    payment === null || !simulated
+      ? null
+      : payment.providerEnvironment === null
+        ? GENERIC_SIMULATION_NOTICE
+        : ENVIRONMENT_NOTICES[payment.providerEnvironment];
+  const instructions = payment?.instructions ?? null;
+  const instructionsAreSimulated =
+    payment !== null &&
+    instructions !== null &&
+    (simulated || !instructions.payable);
 
   return (
     <section
@@ -92,7 +129,7 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
         </p>
 
         {payment !== null && (
-          <dl className="mt-7 grid gap-x-8 gap-y-4 border-t border-line pt-6 text-sm sm:grid-cols-3">
+          <dl className="mt-7 grid gap-x-8 gap-y-4 border-t border-line pt-6 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-ink-soft">Amount</dt>
               <dd className="mt-1 font-medium text-ink">
@@ -100,8 +137,18 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
               </dd>
             </div>
             <div>
-              <dt className="text-ink-soft">Method</dt>
-              <dd className="mt-1 font-medium text-ink">Manual payment</dd>
+              <dt className="text-ink-soft">Provider</dt>
+              <dd className="mt-1 font-medium text-ink">
+                {PROVIDER_LABELS[payment.provider]}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-soft">Environment</dt>
+              <dd className="mt-1 font-medium text-ink">
+                {payment.providerEnvironment === null
+                  ? 'Not recorded'
+                  : ENVIRONMENT_LABELS[payment.providerEnvironment]}
+              </dd>
             </div>
             <div>
               <dt className="text-ink-soft">Payment reference</dt>
@@ -110,6 +157,58 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
               </dd>
             </div>
           </dl>
+        )}
+
+        {notice !== null && (
+          <div
+            role="note"
+            aria-label="Simulation notice"
+            className="mt-6 rounded-2xl border border-warning/25 bg-warning-soft/60 px-4 py-4 sm:px-5"
+          >
+            <p className="text-sm font-semibold text-ink">{notice.title}</p>
+            <p className="mt-1 text-sm leading-6 text-ink-soft">
+              {notice.body}
+            </p>
+          </div>
+        )}
+
+        {payment !== null && isInProgress && (
+          <div className="mt-6 border-t border-line pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-2xl leading-tight tracking-[-0.01em] text-ink">
+                PIX instructions
+              </h3>
+              {instructions !== null && (
+                <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft">
+                  {instructionsAreSimulated
+                    ? 'Simulated · not payable'
+                    : 'PIX'}
+                </span>
+              )}
+            </div>
+
+            {instructions === null ? (
+              <p className="mt-3 text-sm leading-6 text-ink-soft">
+                No PIX instructions are available for this payment attempt.
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">
+                  {instructionsAreSimulated
+                    ? 'Simulated PIX code — not payable'
+                    : 'PIX code'}
+                </p>
+                <code className="mt-3 block whitespace-pre-wrap break-all rounded-2xl border border-line bg-paper/70 px-4 py-3 font-mono text-xs leading-5 text-ink">
+                  {instructions.code}
+                </code>
+                <p className="mt-3 text-xs leading-5 text-ink-soft">
+                  {instructionsAreSimulated
+                    ? 'This code is simulated. It cannot be paid and cannot transfer real money.'
+                    : 'Use this code to complete the payment.'}
+                </p>
+              </>
+            )}
+          </div>
         )}
 
         {payment !== null && isInProgress && (

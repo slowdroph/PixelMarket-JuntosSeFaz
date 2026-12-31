@@ -1,5 +1,5 @@
 import type { OrderStatus } from '../types/order';
-import type { PaymentStatus } from '../types/payment';
+import type { Payment, PaymentStatus } from '../types/payment';
 
 export type StatusTone =
   | 'neutral'
@@ -54,6 +54,44 @@ export const PAYMENT_STATUS_PRESENTATION: Record<
     tone: 'danger',
   },
 };
+
+const SIMULATED_PAYMENT_STATUS_DESCRIPTIONS: Record<PaymentStatus, string> = {
+  pending:
+    'This simulated payment is waiting to be processed. No real payment has been made.',
+  processing:
+    'This simulated payment is being processed. No real money is moving.',
+  approved:
+    'The simulated provider reports this payment has been approved in a test environment. This is not a real payment confirmation and no money was captured.',
+  rejected:
+    'This simulated payment was rejected. No real payment was captured.',
+  cancelled:
+    'This simulated payment was cancelled and no real money moved.',
+  failed:
+    'This simulated payment did not go through. No real payment was recorded.',
+};
+
+export function isSimulatedPayment(payment: Payment): boolean {
+  return payment.simulated || payment.providerEnvironment !== null;
+}
+
+export function getPaymentPresentation(
+  payment: Payment | null,
+): StatusPresentation {
+  if (payment === null) {
+    return PAYMENT_NOT_STARTED_PRESENTATION;
+  }
+
+  const presentation = PAYMENT_STATUS_PRESENTATION[payment.status];
+
+  if (!isSimulatedPayment(payment)) {
+    return presentation;
+  }
+
+  return {
+    ...presentation,
+    description: SIMULATED_PAYMENT_STATUS_DESCRIPTIONS[payment.status],
+  };
+}
 
 export const ORDER_STATUS_PRESENTATION: Record<
   OrderStatus,

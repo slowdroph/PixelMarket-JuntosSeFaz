@@ -267,4 +267,189 @@ describe('OrderStatusPage', () => {
     expect(screen.getByText(/has been approved/i)).toBeInTheDocument();
     expect(paymentRequests).toBe(2);
   });
+
+  it('shows the staging provider, explicit simulation labels and non-payable PIX instructions', async () => {
+    const stagingCode =
+      'SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef';
+
+    createStatusApi({
+      paymentsResponse: () =>
+        apiSuccess([
+          makePayment('pending', {
+            provider: 'juntos-se-faz',
+            providerTransactionId: 'payments_0123456789abcdef',
+            providerEnvironment: 'staging',
+            simulated: true,
+            instructions: {
+              method: 'pix',
+              code: stagingCode,
+              payable: false,
+            },
+          }),
+        ]),
+    });
+
+    renderApp([ORDER_ROUTE]);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Juntos Se Faz')).toBeInTheDocument();
+    expect(screen.getByText('Staging (simulated)')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Staging environment — simulated payment/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/not a real payment confirmation/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/cannot be paid or transfer real money/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'PIX instructions' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Simulated PIX code — not payable'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(stagingCode)).toBeInTheDocument();
+    expect(
+      screen.getByText(/It cannot be paid and cannot transfer real money/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^PIX code$/)).not.toBeInTheDocument();
+  });
+
+  it('shows mock provider labels and makes clear that no gateway was contacted', async () => {
+    createStatusApi({
+      paymentsResponse: () => apiSuccess([makePayment('pending')]),
+    });
+
+    renderApp([ORDER_ROUTE]);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Mock provider')).toBeInTheDocument();
+    expect(screen.getByText('Mock (local simulation)')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Mock environment — local simulation/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/no payment gateway was contacted/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(`MOCK_PIX_NOT_PAYABLE_${PAYMENT_ID}`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Simulated PIX code — not payable'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^PIX code$/)).not.toBeInTheDocument();
+  });
+
+  it('handles a pending payment without PIX instructions gracefully', async () => {
+    createStatusApi({
+      paymentsResponse: () =>
+        apiSuccess([makePayment('pending', { instructions: null })]),
+    });
+
+    renderApp([ORDER_ROUTE]);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'PIX instructions' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'No PIX instructions are available for this payment attempt.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Simulated PIX code — not payable'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not show PIX instructions for a failed staging payment and keeps the simulation notice', async () => {
+    createStatusApi({
+      paymentsResponse: () =>
+        apiSuccess([
+          makePayment('failed', {
+            provider: 'juntos-se-faz',
+            providerTransactionId: null,
+            providerEnvironment: 'staging',
+            simulated: true,
+            instructions: null,
+          }),
+        ]),
+    });
+
+    renderApp([ORDER_ROUTE]);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Payment failed' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Juntos Se Faz')).toBeInTheDocument();
+    expect(screen.getByText('Staging (simulated)')).toBeInTheDocument();
+    expect(
+      screen.getByText(/This simulated payment did not go through/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Staging environment — simulated payment/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 3, name: 'PIX instructions' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('never presents a simulated approval as a real payment confirmation', async () => {
+    createStatusApi({
+      paymentsResponse: () =>
+        apiSuccess([
+          makePayment('approved', {
+            provider: 'juntos-se-faz',
+            providerTransactionId: 'payments_0123456789abcdef',
+            providerEnvironment: 'staging',
+            simulated: true,
+            instructions: null,
+          }),
+        ]),
+    });
+
+    renderApp([ORDER_ROUTE]);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Payment approved' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/The simulated provider reports this payment has been approved in a test environment/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/This is not a real payment confirmation/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole('heading', { level: 3, name: 'PIX instructions' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders legacy manual payments without simulation labels', async () => {
+    createStatusApi({
+      paymentsResponse: () =>
+        apiSuccess([
+          makePayment('pending', {
+            provider: 'manual',
+            providerTransactionId: null,
+            providerEnvironment: null,
+            simulated: false,
+            instructions: null,
+          }),
+        ]),
+    });
+
+    renderApp([ORDER_ROUTE]);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Manual payment')).toBeInTheDocument();
+    expect(screen.getByText('Not recorded')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('note', { name: 'Simulation notice' }),
+    ).not.toBeInTheDocument();
+  });
 });

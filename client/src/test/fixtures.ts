@@ -69,8 +69,15 @@ export function makePayment(
   return {
     id: PAYMENT_ID,
     orderId: ORDER_ID,
-    provider: 'manual',
-    providerTransactionId: null,
+    provider: 'mock',
+    providerTransactionId: `mock_${PAYMENT_ID}`,
+    providerEnvironment: 'mock',
+    simulated: true,
+    instructions: {
+      method: 'pix',
+      code: `MOCK_PIX_NOT_PAYABLE_${PAYMENT_ID}`,
+      payable: false,
+    },
     amount: 4900,
     currency: 'USD',
     status,
