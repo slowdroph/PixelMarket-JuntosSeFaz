@@ -4,21 +4,93 @@
 
 PixelMarket is a monorepo with two independently runnable applications:
 
-- `client/` — a browser application built with React, TypeScript, Vite and Tailwind CSS. It is unchanged from Stage 1.
+- `client/` — a browser storefront built with React 19, TypeScript, Vite, React Router and Tailwind CSS.
 - `server/` — a Node.js HTTP API built with Express, TypeScript, Zod, Mongoose/MongoDB and Swagger UI.
 
-npm workspaces provide one install and one set of root commands without coupling the applications at runtime. There is no shared package between them; each application owns its dependencies, configuration, environment files and build output.
+npm workspaces provide one install and one set of root commands without coupling the applications at runtime. There is no shared package between them; each application owns its dependencies, configuration, environment files and build output. The client talks to the server only over the public HTTP API configured through `VITE_API_URL`.
+
+## Frontend structure (Stage 3)
+
+```text
+client/src/
+├── components/
+│   ├── BrandMark.tsx            # Logo mark used in header and footer
+│   ├── SiteHeader.tsx           # Responsive header and navigation
+│   ├── SiteFooter.tsx           # Footer navigation
+│   ├── SiteLayout.tsx           # Shared shell with skip link, header, main, footer
+│   ├── ProductCard.tsx          # Catalog card with image, name, description and formatted price
+│   ├── ProductGridSkeleton.tsx  # Loading skeleton for the catalog
+│   ├── FeedbackPanel.tsx        # Shared empty/error panel with actions
+│   ├── StatusBadge.tsx          # Order/payment status pill
+│   ├── PaymentStatusPanel.tsx   # Latest payment status presentation
+│   └── Spinner.tsx              # Inline loading indicator
+├── hooks/
+│   ├── useProducts.ts           # Catalog fetch with loading/error/reload
+│   ├── useProduct.ts            # Single product fetch with loading/error/reload
+│   ├── useCheckoutSubmission.ts # Order creation, payment start, retry, duplicate guard
+│   └── useOrderStatus.ts        # Parallel order + payments fetch with independent errors
+├── pages/
+│   ├── StorefrontPage.tsx       # /
+│   ├── ProductDetailPage.tsx    # /products/:id
+│   ├── CheckoutPage.tsx         # /checkout/:productId
+│   ├── OrderStatusPage.tsx      # /orders/:orderId
+│   └── NotFoundPage.tsx         # *
+├── services/
+│   ├── apiClient.ts             # Central fetch wrapper, base URL and ApiError
+│   ├── productsApi.ts           # GET /api/products, GET /api/products/:id
+│   ├── ordersApi.ts             # POST /api/orders, GET /api/orders/:id
+│   └── paymentsApi.ts           # POST /api/payments, GET /api/payments?orderId=
+├── types/                       # API envelope, Product, Order, PublicOrder, Payment types
+├── utilities/
+│   ├── errors.ts                # User-facing error messages and unavailable detection
+│   ├── formatCurrency.ts        # Integer-cent currency formatting via Intl.NumberFormat
+│   ├── formatDate.ts            # Date and short reference formatting
+│   ├── validation.ts            # Checkout form validation
+│   ├── status.ts                # Presentation metadata for all statuses
+│   └── styles.ts                # Shared button/link class tokens
+├── App.tsx                      # React Router route table
+├── main.tsx                     # BrowserRouter bootstrap
+└── index.css                    # Tailwind v4 theme tokens, fonts and base styles
+```
+
+### State and data flow
+
+- Routing uses React Router with a single layout route (`SiteLayout`) and client-side routes for storefront, product detail, checkout, order status and not-found.
+- No Redux/Zustand or global store is used. State lives in local component state and focused hooks. Pages with route parameters mount a keyed inner view so state resets when the route ID changes.
+- All HTTP calls go through `request<T>()` in `services/apiClient.ts`, which resolves `VITE_API_URL` (with `http://localhost:5000` as fallback), unwraps the `{ data }` envelope, maps API error envelopes to `ApiError` (`status`, `code`, `message`, `details`) and maps network or malformed responses to typed errors. No page calls `fetch` directly.
+- Hooks handle loading, error and reload states. `useOrderStatus` fetches the order and its payments in parallel and keeps independent error states so order details remain visible if payment lookup fails.
+- Route-specific panels use `role="status"` for loading and `role="alert"` for errors. Form errors use `aria-invalid`, `aria-describedby` and focus management; controls have associated labels.
+
+### Checkout flow and client-side trust boundaries
+
+1. `/checkout/:productId` loads the product for display in the order summary. The displayed amount is informational only; it is never submitted.
+2. Client validation checks customer name (trimmed, at least 2 characters) and email format before any request. Invalid submits send no API request.
+3. `POST /api/orders` is sent with only `customerName`, `customerEmail`, `productId` and `quantity: 1`. No price, total, currency or status fields are sent.
+4. After the API returns the created order, the checkout UI replaces preview pricing with the server-returned `unitPrice`, `totalAmount`, `currency` and `quantity`, and calls `POST /api/payments` with only `orderId`.
+5. An in-flight ref guard blocks duplicate order submissions while a request is active. If order creation fails, the form values and summary stay in place for retry.
+6. If order creation succeeds but payment start fails, the created order and its server-confirmed summary are preserved. Retry calls only `POST /api/payments` for the existing order, so no second order is created.
+7. `409 PAYMENT_ALREADY_EXISTS` means an active payment already exists for the order, so the client navigates to the order status page instead of treating it as a fatal checkout error.
+8. On payment start success, the page navigates to `/orders/:orderId`. The order ID comes from the API response; no order or customer data is stored in browser storage.
+
+The frontend never calculates or trusts a checkout price, never simulates a successful payment, and never marks an order or payment approved. The order status page only reflects statuses returned by the API and offers a refresh action; there is no status-change control.
+
+### Design system
+
+- Tailwind CSS v4 theme tokens in `client/src/index.css`: warm cream `paper`, `surface` and `paper-deep` neutrals; `ink` and `ink-soft` text; `line` borders; burnt-orange `accent`/`accent-strong`; and `success`/`info`/`warning`/`danger` tones with soft variants.
+- Typography pairs Instrument Serif (display headings) with DM Sans (body/UI), loaded in `client/index.html` with system fallbacks.
+- Shared button/link tokens in `utilities/styles.ts`, reusable `StatusBadge`, `FeedbackPanel` and skeleton components keep spacing, focus rings and disabled states consistent.
+- Layouts are mobile-first with responsive grids, sticky checkout/order summaries on large screens, reduced-motion fallbacks for pulse/spin/transform animations, and semantic landmarks.
 
 ## Stage 2 backend structure
 
 ```text
 server/
 ├── src/
-│   ├── app.ts                         # Express wiring, docs, 404 and error middleware
+│   ├── app.ts                         # Express wiring, CORS, docs, 404 and error middleware
 │   ├── index.ts                       # Connect DB -> initialize models -> listen; graceful shutdown
 │   ├── common/
 │   │   ├── errors.ts                  # AppError and error response contract
-│   │   ├── validation.ts              # ObjectId/currency schemas and Zod body/param parsing
+│   │   ├── validation.ts              # ObjectId/currency schemas and Zod body/param/query parsing
 │   │   └── middleware/error-handler.ts
 │   ├── config/
 │   │   ├── env.ts                     # dotenv loading + Zod validation
@@ -41,7 +113,7 @@ The Express `app` stays separate from the listener entry point so Supertest can 
 
 ## Database lifecycle
 
-- `src/config/env.ts` remains the single source of validated configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`).
+- `src/config/env.ts` is the single source of validated configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`).
 - `src/config/database.ts` isolates all connection logic:
   - `connectDatabase(uri)` opens the default Mongoose connection with a 5-second server-selection timeout.
   - `disconnectDatabase()` closes it safely, including repeated calls.
@@ -110,6 +182,14 @@ The partial unique index is the authoritative duplicate-payment guard: the servi
 - Unexpected failures return `500 INTERNAL_SERVER_ERROR` with a generic message; details are logged server-side only. Malformed JSON and oversized payloads are mapped to safe `400`/`413` responses. `x-powered-by` is disabled.
 - No authentication or authorization is implemented in this stage, as specified.
 
+### Stage 3 backend additions
+
+Three focused, backwards-compatible changes were made to support the storefront securely:
+
+- **CORS for the browser origin.** `src/config/env.ts` validates `CORS_ORIGIN` (default `http://localhost:5173`, trailing slashes stripped). `src/app.ts` applies `cors` with an origin callback that allows only requests without an `Origin` header or requests whose origin equals `CORS_ORIGIN`. Methods are limited to `GET`, `POST`, `OPTIONS` and headers to `Content-Type`, `Accept`. This is required because the Vite dev server (`:5173`) and the API (`:5000`) are different origins.
+- **Read-only payment lookup by order.** `GET /api/payments?orderId=<ObjectId>` validates the query with a strict Zod schema and returns the order's payments newest first via `listPaymentsByOrderId()`. It lets the public order status page fetch payment state directly from the API instead of storing payment IDs in the browser. No write or status-change route was added.
+- **Public order DTO redaction.** `GET /api/orders/:id` now serializes `toPublicOrderDto()` (`PublicOrderDto = Omit<OrderDto, 'customerName' | 'customerEmail'>`) because the endpoint backs a public status page. `POST /api/orders` still returns the full `OrderDto` to the checkout caller who just submitted those details. OpenAPI documents the new `PublicOrder`/`PublicOrderResponse` and `PaymentListResponse` schemas, and the server tests assert customer fields are absent from `GET /api/orders/:id`.
+
 ## Payments architecture
 
 ### Statuses and transitions
@@ -126,6 +206,8 @@ failed     -> (terminal)
 ```
 
 The state machine lives in `payment.types.ts` (`canTransitionPaymentStatus`). State changes are only performed by `transitionPaymentStatus()` in `payment.service.ts`, a trusted backend service that validates the transition and uses a status-guarded atomic update to avoid concurrent double transitions. There is intentionally **no HTTP route** that changes payment status, so public requests cannot approve a payment. Attempts such as `PATCH /api/payments/:id`, `POST /api/payments/:id/approve` or sending `status: "approved"` on creation are rejected (`404` or `400`).
+
+The frontend renders every supported payment status with distinct labels, tones and descriptions, plus a "Not started" state when the order has no payments. It only reads statuses from the API; refreshing re-fetches them.
 
 ### Provider abstraction
 
@@ -150,24 +232,37 @@ No gateway adapter, mock gateway call or outbound HTTP request exists in this st
 
 ## Testing strategy
 
+### Frontend
+
+- Vitest + Testing Library + jsdom, configured in `client/vitest.config.ts` with setup in `src/test/setup.ts` (jest-dom matchers, cleanup, global unstubbing).
+- `src/test/http.ts` provides `MockApi`, a typed `fetch` stub that records method/URL/JSON body and serves `apiSuccess`/`apiFailure` envelopes; `src/test/fixtures.ts` provides typed product/order/payment fixtures.
+- Page tests render the real router (`renderApp`) or a single page (`renderPage`) with mocked API responses:
+  - `StorefrontPage.test.tsx` — loading, catalog cards and detail links, empty state with refresh, network error and retry.
+  - `ProductDetailPage.test.tsx` — details, checkout link, unavailable products (404/invalid ID) and network retry.
+  - `CheckoutPage.test.tsx` — client validation with no POST on invalid input, exact order payload with no pricing fields, duplicate-submit guard, order failure preserving context, payment failure preserving the API order and retrying only payment, navigation to status page using API-returned totals and no PII shown.
+  - `OrderStatusPage.test.tsx` — all six payment statuses, not-started state, earlier attempts, customer-field omission, payment-details failure keeping order visible, missing order, network retry and refresh.
+  - `apiClient.test.ts` — base URL/envelope handling, error mapping and network/malformed responses.
+
+### Backend
+
 - Vitest + Supertest run integration tests against the real Express app and an isolated local MongoDB database (`pixelmarket_test` by default).
 - `tests/setup.ts` connects once, refuses to run unless `NODE_ENV === "test"` and the database name ends with `_test`, initializes collections/indexes, clears collections before each test and drops the test database on teardown.
 - Response DTOs are parsed with strict Zod schemas in tests to catch accidental extra fields or contract drift.
-- Coverage includes health/readiness (including disconnected `503`), OpenAPI/Swagger routes, malformed JSON/unknown routes, product listing and visibility, invalid/missing IDs, order creation and server-side pricing, rejected client financial/status fields, invalid customer data, nonexistent/inactive products, payment creation/duplicate handling, public approval attempts, trusted transition rules and index definitions.
+- Coverage includes health/readiness (including disconnected `503`), OpenAPI/Swagger routes, CORS allow/deny behavior, malformed JSON/unknown routes, product listing and visibility, invalid/missing IDs, order creation and server-side pricing, rejected client financial/status fields, invalid customer data, nonexistent/inactive products, public order PII redaction, payment creation/duplicate handling, payment listing by order, public approval attempts, trusted transition rules and index definitions.
 - `tests/payment-provider.test.ts` verifies the provider contract and normalized error type without making any gateway calls.
 
 ## Tooling decisions
 
-- Root `package.json` keeps shared dev tooling (TypeScript `6.0.3`, ESLint 10, `typescript-eslint` 8.79, `concurrently`) and adds root `test`/`seed` delegates.
-- Server adds only justified runtime dependencies (`swagger-ui-express`) and dev dependencies (`vitest`, `supertest`, `@types/supertest`, `@types/swagger-ui-express`).
+- Root `package.json` keeps shared dev tooling (TypeScript `6.0.3`, ESLint 10, `typescript-eslint` 8.79, `concurrently`) and delegates `test` to both workspaces (client first, then server).
+- Client adds `react-router-dom` for routing and dev-only test tooling (`vitest`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `@testing-library/dom`, `jsdom`). Tests are separate from production builds; `npm run build` still runs `tsc -b && vite build` (note tests are included in the `tsc -b` type-check, not in the Vite bundle because they are not imported from the entry point).
+- Server adds only justified runtime dependencies (`swagger-ui-express`, `cors`) and dev dependencies (`vitest`, `supertest`, `@types/supertest`, `@types/swagger-ui-express`, `@types/cors`).
 - Server `tsconfig.json` is a no-emit config covering `src`, `tests` and `vitest.config.ts`; `tsconfig.build.json` compiles only `src` to `dist/` with source maps so tests never ship in production builds.
-- Shared root ESLint flat config with type-aware rules applies to server source and tests unchanged; `any`, `@ts-ignore`, `@ts-expect-error` and `eslint-disable` are not used.
+- Shared root ESLint flat config with type-aware rules applies to server and client source/tests; `any`, `@ts-ignore`, `@ts-expect-error` and `eslint-disable` are not used.
 - Environment handling continues to use `dotenv` + Zod; `.env` files remain ignored and only `.env.example` is committed.
 
-## Out of scope for Stage 2
+## Out of scope for Stage 3
 
-- Frontend storefront pages, catalog/checkout UI, cart or state management
-- Authentication and authorization, admin product/catalog mutations
-- Real or mock payment gateway calls and webhook handling
-- Order lifecycle transitions beyond initial `pending`
-- Deployment configuration, rate limiting and observability beyond basic logs/health endpoints
+- Payment gateway integration, webhook handling, mock gateway calls or frontend payment simulation
+- Public endpoints or UI controls to approve, reject or otherwise change order/payment status
+- Shopping cart, multi-product orders, customer accounts or authentication
+- Admin product/catalog management, deployment configuration, rate limiting and observability beyond basic logs/health endpoints
