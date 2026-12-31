@@ -32,7 +32,7 @@ describe('ProductDetailPage', () => {
     expect(screen.getByRole('img', { name: product.name })).toBeInTheDocument();
     expect(screen.getByText(product.description)).toBeInTheDocument();
     expect(screen.getByText(product.category)).toBeInTheDocument();
-    expect(screen.getByText('US$ 49,00')).toBeInTheDocument();
+    expect(screen.getByText('R$ 49,00')).toBeInTheDocument();
 
     const checkoutLink = screen.getByRole('link', {
       name: /Continuar para a finalização da compra/i,

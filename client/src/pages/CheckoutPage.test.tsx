@@ -165,7 +165,7 @@ describe('CheckoutPage', () => {
       name: 'Resumo do pedido',
     });
 
-    expect(within(summary).getAllByText('US$ 49,00').length).toBeGreaterThan(0);
+    expect(within(summary).getAllByText('R$ 49,00').length).toBeGreaterThan(0);
 
     await user.click(
       screen.getByRole('button', {
@@ -216,7 +216,7 @@ describe('CheckoutPage', () => {
     });
 
     expect(
-      within(statusSummary).getAllByText('US$ 52,00').length,
+      within(statusSummary).getAllByText('R$ 52,00').length,
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Voltar para a loja' }),
@@ -351,7 +351,7 @@ describe('CheckoutPage', () => {
     });
 
     expect(
-      within(previewSummary).getAllByText('US$ 49,00').length,
+      within(previewSummary).getAllByText('R$ 49,00').length,
     ).toBeGreaterThan(0);
 
     await user.click(
@@ -377,7 +377,7 @@ describe('CheckoutPage', () => {
       name: 'Resumo do pedido',
     });
 
-    expect(within(summary).getAllByText('US$ 52,00').length).toBeGreaterThan(0);
+    expect(within(summary).getAllByText('R$ 52,00').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Tentar iniciar o pagamento novamente' })).toBeEnabled();
     expect(postRequests(api, '/api/orders')).toHaveLength(1);
     expect(postRequests(api, '/api/payments')).toHaveLength(1);

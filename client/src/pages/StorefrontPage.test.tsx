@@ -22,7 +22,7 @@ describe('StorefrontPage', () => {
           description:
             'A crisp set of 240 interface icons in SVG and PNG formats.',
           price: 3900,
-          currency: 'USD',
+          currency: 'BRL',
           imageUrl: 'https://example.com/pixel-icon-set.jpg',
           category: 'Design Assets',
         }),
@@ -48,7 +48,7 @@ describe('StorefrontPage', () => {
       expect(
         within(firstCard).getByText(/A complete Figma library/),
       ).toBeInTheDocument();
-      expect(within(firstCard).getByText('US$ 49,00')).toBeInTheDocument();
+      expect(within(firstCard).getByText('R$ 49,00')).toBeInTheDocument();
     }
 
     const secondTitle = screen.getByRole('heading', {
@@ -63,7 +63,7 @@ describe('StorefrontPage', () => {
         'href',
         `/products/${SECOND_PRODUCT_ID}`,
       );
-      expect(within(secondCard).getByText('US$ 39,00')).toBeInTheDocument();
+      expect(within(secondCard).getByText('R$ 39,00')).toBeInTheDocument();
       expect(within(secondCard).getByText('Design Assets')).toBeInTheDocument();
     }
 

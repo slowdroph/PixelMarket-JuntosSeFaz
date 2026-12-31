@@ -34,7 +34,7 @@ describe('product seed', () => {
       expect(product.description.length).toBeGreaterThan(0);
       expect(Number.isInteger(product.price)).toBe(true);
       expect(product.price).toBeGreaterThan(0);
-      expect(product.currency).toBe('USD');
+      expect(product.currency).toBe('BRL');
       expect(product.imageUrl).toMatch(/^https:\/\//);
       expect(product.category.length).toBeGreaterThan(0);
       expect(product.isActive).toBe(true);

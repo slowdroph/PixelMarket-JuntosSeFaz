@@ -19,7 +19,7 @@ export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
     description:
       'Uma biblioteca completa para Figma com 120 componentes prontos para uso, tokens de design e templates de página para lançar uma marca de criador com acabamento profissional.',
     price: 4900,
-    currency: 'USD',
+    currency: 'BRL',
     imageUrl: 'https://picsum.photos/seed/pixelmarket-creator-ui-kit/1200/800',
     category: 'Kits de UI e Templates',
     isActive: true,
@@ -30,7 +30,7 @@ export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
     description:
       'Um painel pessoal de orçamento para o Notion com visões mensais de fluxo de caixa, metas de economia e agrupamento automático por categoria.',
     price: 1900,
-    currency: 'USD',
+    currency: 'BRL',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-notion-finance-tracker/1200/800',
     category: 'Templates para Notion',
@@ -42,7 +42,7 @@ export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
     description:
       'Vinte e quatro presets de cor reutilizáveis para o Lightroom em desktop e celular, criados para retratos, viagens e fotografia de produtos.',
     price: 2900,
-    currency: 'USD',
+    currency: 'BRL',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-lightroom-preset-collection/1200/800',
     category: 'Fotografia',
@@ -54,7 +54,7 @@ export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
     description:
       'Faixas ambientes em loop de alta qualidade e texturas de ruído criadas para ajudar equipes remotas e estudantes a manter o foco no trabalho profundo.',
     price: 1500,
-    currency: 'USD',
+    currency: 'BRL',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-focus-soundscape-pack/1200/800',
     category: 'Áudio',
@@ -66,7 +66,7 @@ export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
     description:
       'Um checklist prático de 60 pontos para lançamento, cobrindo posicionamento, precificação, análises e validação pré-lançamento para criadores independentes.',
     price: 900,
-    currency: 'USD',
+    currency: 'BRL',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-launch-checklist/1200/800',
     category: 'Kit de Ferramentas para Negócios',
@@ -78,7 +78,7 @@ export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
     description:
       'Um conjunto nítido de 240 ícones de interface em SVG e PNG, entregues nos estilos contorno e preenchido para equipes de produto.',
     price: 3900,
-    currency: 'USD',
+    currency: 'BRL',
     imageUrl: 'https://picsum.photos/seed/pixelmarket-pixel-icon-set/1200/800',
     category: 'Recursos de Design',
     isActive: true,

@@ -159,7 +159,7 @@ function ProductDetailView({ productId }: { productId: string }) {
       <Breadcrumb current={product.name} />
 
       <article className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-        <div className="overflow-hidden rounded-[2rem] border border-line bg-paper-deep shadow-card">
+        <div className="self-start overflow-hidden rounded-[2rem] border border-line bg-paper-deep shadow-card">
           <img
             src={product.imageUrl}
             alt={product.name}

@@ -13,7 +13,7 @@ O fluxo principal implementado é:
 3. O checkout valida nome e e-mail no cliente, cria o pedido na API com preço e total calculados pelo servidor e inicia o pagamento.
 4. A página de status do pedido consulta o pedido público (sem nome/e-mail do cliente) e as tentativas de pagamento, exibindo o status mais recente, o provedor, o ambiente, o aviso de simulação e as instruções PIX quando aplicáveis.
 
-Não fazem parte do escopo implementado: autenticação, painel administrativo, carrinho com múltiplos produtos, download de arquivos, webhooks, polling automático do gateway, movimentação de dinheiro real, aprovação manual pelo cliente ou qualquer endpoint público para alterar o status de um pagamento. Essas limitações estão detalhadas ao final deste documento e em [docs/FINAL-REVIEW.md](docs/FINAL-REVIEW.md).
+Não fazem parte do escopo implementado: autenticação, painel administrativo, carrinho com múltiplos produtos, download de arquivos, webhooks, polling automático do gateway, movimentação de dinheiro real, aprovação manual pelo cliente ou qualquer endpoint público para alterar o status de um pagamento. Essas limitações estão detalhadas ao final deste documento.
 
 ## Tecnologias utilizadas
 
@@ -64,9 +64,6 @@ pixelmarket/
 │   ├── tests/               # Testes de integração com Vitest + Supertest
 │   ├── .env.example         # Exemplo de configuração exclusiva do servidor
 │   └── ...
-├── docs/
-│   ├── architecture.md      # Arquitetura, modelo de dados e decisões técnicas
-│   └── FINAL-REVIEW.md      # Matriz de requisitos e evidências da revisão final
 ├── eslint.config.mjs        # Configuração compartilhada do ESLint
 ├── package.json             # Scripts raiz e ferramentas compartilhadas
 └── README.md
@@ -76,7 +73,7 @@ pixelmarket/
 - Todo acesso HTTP do navegador passa por `client/src/services/apiClient.ts`. O cliente desembrulha o envelope `{ data }`, converte erros da API em `ApiError` e não envia preços, totais, moeda ou status.
 - O servidor calcula `unitPrice`, `totalAmount` e `currency` a partir do produto persistido no MongoDB. A criação de pagamento aceita apenas `orderId`; o provedor é escolhido exclusivamente no servidor por `PAYMENT_PROVIDER`.
 - O módulo de pagamentos isola o contrato `PaymentProvider` dos adaptadores `mock` e `juntos-se-faz`. Nenhum componente do frontend conhece o token do gateway.
-- O isolamento entre frontend, backend e gateway, o modelo de dados, os índices e as transições de pagamento estão descritos em [docs/architecture.md](docs/architecture.md).
+- O isolamento entre frontend, backend e gateway, o modelo de dados, os índices e as transições de pagamento seguem a estrutura acima e as regras descritas nas seções de fluxo de pagamento e API deste README.
 
 ## Pré-requisitos reais
 
@@ -251,7 +248,7 @@ Status de provedor desconhecidos ou malformados falham de forma fechada e nunca 
       "payable": false
     },
     "amount": 4900,
-    "currency": "USD",
+    "currency": "BRL",
     "status": "pending",
     "createdAt": "2026-01-01T12:06:00.000Z",
     "updatedAt": "2026-01-01T12:06:00.000Z"
@@ -407,7 +404,7 @@ npm test
 - **Sem autenticação, admin, downloads ou carrinho:** o projeto tem um produto por pedido e não implementa contas, painel administrativo, entrega de arquivos, carrinho multi-item nem gestão de catálogo.
 - **Sem webhooks, polling automático ou callbacks:** não há endpoint de callback, então o requisito condicional de callback seguro não se aplica. O status é atualizado manualmente na página de pedido, que relê os registros persistidos.
 - **Sem endpoint público de aprovação:** não existe rota para aprovar, recusar ou alterar status de pagamento; transições ocorrem apenas em serviço interno confiável.
-- **Moeda dos dados de exemplo:** os produtos de seed usam `currency: "USD"` e a interface formata valores com `Intl.NumberFormat('pt-BR')`; a semântica financeira da API não foi alterada nesta etapa.
+- **Moeda dos dados de exemplo:** os produtos de seed usam `currency: "BRL"` e a interface formata valores com `Intl.NumberFormat('pt-BR')`; a semântica financeira da API não foi alterada.
 - **Responsividade:** o layout é mobile-first, mas a validação manual desta revisão cobriu viewport desktop; não houve teste manual em dispositivo móvel real.
 - **Produção:** não há configuração de deploy, rate limiting, observabilidade avançada, fila ou processamento assíncrono.
 
@@ -415,4 +412,4 @@ npm test
 
 O código, os testes e a documentação deste repositório foram produzidos com assistência de IA (agente de codificação OpenCode, com modelo DeepSeek) sob direção do desenvolvedor. A IA auxiliou na leitura da documentação oficial do gateway Juntos Se Faz, na implementação do fluxo de pagamentos, na tradução da interface e da documentação para pt-BR e na execução de verificações locais. O desenvolvedor continua responsável por revisar, validar e aceitar todas as mudanças. Nenhuma credencial real de staging foi disponibilizada à IA, nenhum pagamento real foi realizado e nenhuma saída gerada por IA substitui revisão humana.
 
-Consulte [docs/architecture.md](docs/architecture.md) para arquitetura do frontend, schemas, índices, fluxo de pagamento e decisões técnicas, e [docs/FINAL-REVIEW.md](docs/FINAL-REVIEW.md) para a matriz de requisitos, evidências e pendências da revisão final.
+Este README concentra a documentação de entrega do projeto, incluindo arquitetura, configuração, API, fluxo de pagamento, validação e limitações.

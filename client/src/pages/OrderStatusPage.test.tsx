@@ -165,7 +165,7 @@ describe('OrderStatusPage', () => {
       name: 'Resumo do pedido',
     });
 
-    expect(within(summary).getAllByText('US$ 52,00').length).toBeGreaterThan(0);
+    expect(within(summary).getAllByText('R$ 52,00').length).toBeGreaterThan(0);
     expect(
       within(alert).getByRole('button', { name: 'Tentar novamente' }),
     ).toBeInTheDocument();
