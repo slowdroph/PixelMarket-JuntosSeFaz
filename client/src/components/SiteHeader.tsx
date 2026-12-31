@@ -18,15 +18,15 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-1.5">
+        <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-1.5">
           <Link to="/#catalog" className={navLinkClasses}>
-            Catalog
+            Catálogo
           </Link>
           <Link
             to="/#how-it-works"
             className={`hidden sm:inline-flex ${navLinkClasses}`}
           >
-            How it works
+            Como funciona
           </Link>
         </nav>
       </div>

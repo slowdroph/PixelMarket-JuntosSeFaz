@@ -28,12 +28,12 @@ function ArrowRightIcon() {
 
 function Breadcrumb({ current }: { current: string }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
+    <nav aria-label="Trilha de navegação" className="text-sm text-ink-soft">
       <Link
         to="/"
         className="rounded-sm font-medium transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
       >
-        Catalog
+        Catálogo
       </Link>
       <span aria-hidden="true" className="mx-2 text-ink-soft/50">
         /
@@ -48,7 +48,7 @@ function Breadcrumb({ current }: { current: string }) {
 function ProductDetailSkeleton() {
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">Loading product details…</span>
+      <span className="sr-only">Carregando detalhes do produto…</span>
       <div
         aria-hidden="true"
         className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14"
@@ -80,7 +80,7 @@ function ProductDetailView({ productId }: { productId: string }) {
   if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <Breadcrumb current="Product" />
+        <Breadcrumb current="Produto" />
         <div className="mt-8">
           <ProductDetailSkeleton />
         </div>
@@ -93,22 +93,22 @@ function ProductDetailView({ productId }: { productId: string }) {
 
     return (
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <Breadcrumb current="Product" />
+        <Breadcrumb current="Produto" />
         <div className="mx-auto mt-10 max-w-3xl">
           <FeedbackPanel
             tone={unavailable ? 'empty' : 'error'}
             titleAs="h1"
             title={
               unavailable
-                ? 'This product isn’t available.'
-                : 'We couldn’t load this product.'
+                ? 'Este produto não está disponível.'
+                : 'Não foi possível carregar este produto.'
             }
             message={
               unavailable
-                ? 'It may have been removed, or the link may be incorrect. Explore the catalog to find something else.'
+                ? 'Ele pode ter sido removido ou o link pode estar incorreto. Explore o catálogo para encontrar outra opção.'
                 : getErrorMessage(
                     error,
-                    'Something went wrong while fetching this product. Please try again.',
+                    'Algo deu errado ao buscar este produto. Tente novamente.',
                   )
             }
             action={
@@ -119,11 +119,11 @@ function ProductDetailView({ productId }: { productId: string }) {
                     onClick={reload}
                     className={PRIMARY_BUTTON_CLASSES}
                   >
-                    Try again
+                    Tentar novamente
                   </button>
                 )}
                 <Link to="/" className={SECONDARY_BUTTON_CLASSES}>
-                  Back to catalog
+                  Voltar ao catálogo
                 </Link>
               </>
             }
@@ -136,16 +136,16 @@ function ProductDetailView({ productId }: { productId: string }) {
   if (product === null || !product.isActive) {
     return (
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <Breadcrumb current="Product" />
+        <Breadcrumb current="Produto" />
         <div className="mx-auto mt-10 max-w-3xl">
           <FeedbackPanel
             tone="empty"
             titleAs="h1"
-            title="This product isn’t available."
-            message="It may have been removed, or the link may be incorrect. Explore the catalog to find something else."
+            title="Este produto não está disponível."
+            message="Ele pode ter sido removido ou o link pode estar incorreto. Explore o catálogo para encontrar outra opção."
             action={
               <Link to="/" className={SECONDARY_BUTTON_CLASSES}>
-                Back to catalog
+                Voltar ao catálogo
               </Link>
             }
           />
@@ -180,7 +180,7 @@ function ProductDetailView({ productId }: { productId: string }) {
             <span className="font-display text-4xl leading-none tracking-[-0.01em] text-ink">
               {formatCurrency(product.price, product.currency)}
             </span>
-            <span className="text-sm text-ink-soft">one-time purchase</span>
+            <span className="text-sm text-ink-soft">pagamento único</span>
           </div>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -188,49 +188,49 @@ function ProductDetailView({ productId }: { productId: string }) {
               to={`/checkout/${product.id}`}
               className={PRIMARY_BUTTON_CLASSES}
             >
-              Continue to checkout
+              Continuar para a finalização da compra
               <ArrowRightIcon />
             </Link>
             <Link to="/" className={SECONDARY_BUTTON_CLASSES}>
-              Back to catalog
+              Voltar ao catálogo
             </Link>
           </div>
 
           <dl className="mt-10 grid gap-5 border-t border-line pt-6 sm:grid-cols-3">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-                Format
+                Formato
               </dt>
               <dd className="mt-1.5 text-sm font-medium text-ink">
-                Digital product
+                Produto digital
               </dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-                Pricing
+                Preço
               </dt>
               <dd className="mt-1.5 text-sm font-medium text-ink">
-                Server-confirmed
+                Confirmado pelo servidor
               </dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-                Payment
+                Pagamento
               </dt>
               <dd className="mt-1.5 text-sm font-medium text-ink">
-                Tracked online
+                Acompanhado on-line
               </dd>
             </div>
           </dl>
 
           <p className="mt-6 text-xs leading-5 text-ink-soft">
-            The price shown is set by PixelMarket and confirmed by the server
-            when your order is created.
+            O preço exibido é definido pelo PixelMarket e confirmado pelo
+            servidor quando o seu pedido é criado.
           </p>
 
           <div className="mt-8">
             <Link to="/#catalog" className={TEXT_LINK_CLASSES}>
-              Browse more products
+              Ver mais produtos
             </Link>
           </div>
         </div>

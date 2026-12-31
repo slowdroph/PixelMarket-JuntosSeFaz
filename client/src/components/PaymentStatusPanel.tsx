@@ -19,14 +19,14 @@ const TONE_ICON_CLASSES: Record<StatusTone, string> = {
 };
 
 const PROVIDER_LABELS: Record<PaymentProvider, string> = {
-  manual: 'Manual payment',
-  mock: 'Mock provider',
+  manual: 'Pagamento manual',
+  mock: 'Provedor mock',
   'juntos-se-faz': 'Juntos Se Faz',
 };
 
 const ENVIRONMENT_LABELS: Record<ProviderEnvironment, string> = {
-  staging: 'Staging (simulated)',
-  mock: 'Mock (local simulation)',
+  staging: 'Staging (simulado)',
+  mock: 'Mock (simulação local)',
 };
 
 const ENVIRONMENT_NOTICES: Record<
@@ -34,18 +34,18 @@ const ENVIRONMENT_NOTICES: Record<
   { title: string; body: string }
 > = {
   staging: {
-    title: 'Staging environment — simulated payment',
-    body: 'The Juntos Se Faz staging gateway simulates operations and does not persist them. This is not a real payment confirmation: no real money is moved, and simulated PIX codes cannot be paid or transfer real money.',
+    title: 'Ambiente de staging — pagamento simulado',
+    body: 'O gateway de staging da Juntos Se Faz simula as operações e não as persiste. Esta não é uma confirmação de pagamento real: nenhum dinheiro real é movimentado, e os códigos PIX simulados não podem ser pagos nem transferir dinheiro real.',
   },
   mock: {
-    title: 'Mock environment — local simulation',
-    body: 'The local mock provider was used, so no payment gateway was contacted. This is not a real payment confirmation: no real money is moved, and mock PIX codes cannot be paid or transfer real money.',
+    title: 'Ambiente mock — simulação local',
+    body: 'O provedor mock local foi utilizado, portanto nenhum gateway de pagamento foi contatado. Esta não é uma confirmação de pagamento real: nenhum dinheiro real é movimentado, e os códigos PIX do mock não podem ser pagos nem transferir dinheiro real.',
   },
 };
 
 const GENERIC_SIMULATION_NOTICE = {
-  title: 'Simulated payment',
-  body: 'This payment was simulated. It is not a real payment confirmation and no real money was moved.',
+  title: 'Pagamento simulado',
+  body: 'Este pagamento foi simulado. Não é uma confirmação de pagamento real e nenhum dinheiro real foi movimentado.',
 };
 
 function StatusIcon({ tone }: { tone: StatusTone }) {
@@ -114,7 +114,7 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
             <StatusIcon tone={presentation.tone} />
           </span>
           <div className="min-w-0">
-            <p className="eyebrow">Payment status</p>
+            <p className="eyebrow">Status do pagamento</p>
             <h2
               id="payment-status-heading"
               className="mt-1.5 font-display text-3xl leading-[1.08] tracking-[-0.01em] text-ink sm:text-4xl"
@@ -131,27 +131,27 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
         {payment !== null && (
           <dl className="mt-7 grid gap-x-8 gap-y-4 border-t border-line pt-6 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-ink-soft">Amount</dt>
+              <dt className="text-ink-soft">Valor</dt>
               <dd className="mt-1 font-medium text-ink">
                 {formatCurrency(payment.amount, payment.currency)}
               </dd>
             </div>
             <div>
-              <dt className="text-ink-soft">Provider</dt>
+              <dt className="text-ink-soft">Provedor</dt>
               <dd className="mt-1 font-medium text-ink">
                 {PROVIDER_LABELS[payment.provider]}
               </dd>
             </div>
             <div>
-              <dt className="text-ink-soft">Environment</dt>
+              <dt className="text-ink-soft">Ambiente</dt>
               <dd className="mt-1 font-medium text-ink">
                 {payment.providerEnvironment === null
-                  ? 'Not recorded'
+                  ? 'Não registrado'
                   : ENVIRONMENT_LABELS[payment.providerEnvironment]}
               </dd>
             </div>
             <div>
-              <dt className="text-ink-soft">Payment reference</dt>
+              <dt className="text-ink-soft">Referência do pagamento</dt>
               <dd className="mt-1 break-all font-mono text-xs leading-5 text-ink">
                 {payment.id}
               </dd>
@@ -162,7 +162,7 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
         {notice !== null && (
           <div
             role="note"
-            aria-label="Simulation notice"
+            aria-label="Aviso de simulação"
             className="mt-6 rounded-2xl border border-warning/25 bg-warning-soft/60 px-4 py-4 sm:px-5"
           >
             <p className="text-sm font-semibold text-ink">{notice.title}</p>
@@ -176,12 +176,12 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
           <div className="mt-6 border-t border-line pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-2xl leading-tight tracking-[-0.01em] text-ink">
-                PIX instructions
+                Instruções PIX
               </h3>
               {instructions !== null && (
                 <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft">
                   {instructionsAreSimulated
-                    ? 'Simulated · not payable'
+                    ? 'Simulado · não pagável'
                     : 'PIX'}
                 </span>
               )}
@@ -189,22 +189,23 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
 
             {instructions === null ? (
               <p className="mt-3 text-sm leading-6 text-ink-soft">
-                No PIX instructions are available for this payment attempt.
+                Nenhuma instrução PIX está disponível para esta tentativa de
+                pagamento.
               </p>
             ) : (
               <>
                 <p className="mt-2 text-sm leading-6 text-ink-soft">
                   {instructionsAreSimulated
-                    ? 'Simulated PIX code — not payable'
-                    : 'PIX code'}
+                    ? 'Código PIX simulado — não pagável'
+                    : 'Código PIX'}
                 </p>
                 <code className="mt-3 block whitespace-pre-wrap break-all rounded-2xl border border-line bg-paper/70 px-4 py-3 font-mono text-xs leading-5 text-ink">
                   {instructions.code}
                 </code>
                 <p className="mt-3 text-xs leading-5 text-ink-soft">
                   {instructionsAreSimulated
-                    ? 'This code is simulated. It cannot be paid and cannot transfer real money.'
-                    : 'Use this code to complete the payment.'}
+                    ? 'Este código é simulado. Não pode ser pago nem transferir dinheiro real.'
+                    : 'Use este código para concluir o pagamento.'}
                 </p>
               </>
             )}
@@ -213,8 +214,8 @@ export function PaymentStatusPanel({ payment }: PaymentStatusPanelProps) {
 
         {payment !== null && isInProgress && (
           <p className="mt-6 rounded-2xl border border-line bg-paper/70 px-4 py-3 text-sm leading-6 text-ink-soft">
-            Payment statuses are updated by PixelMarket&apos;s payment records.
-            Use “Refresh status” to check again.
+            Os status de pagamento são atualizados pelos registros de pagamento
+            do PixelMarket. Use “Atualizar status” para verificar novamente.
           </p>
         )}
       </div>

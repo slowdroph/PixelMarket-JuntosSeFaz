@@ -88,9 +88,9 @@ function createCheckoutApi(options: CheckoutApiOptions = {}): MockApi {
 async function fillCheckoutForm(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<void> {
-  await user.type(await screen.findByLabelText('Full name'), 'Ada Lovelace');
+  await user.type(await screen.findByLabelText('Nome completo'), 'Ada Lovelace');
   await user.type(
-    screen.getByLabelText('Email address'),
+    screen.getByLabelText('E-mail'),
     'ada@example.com',
   );
 }
@@ -112,30 +112,30 @@ describe('CheckoutPage', () => {
 
     renderApp([`/checkout/${PRODUCT_ID}`]);
 
-    const nameInput = await screen.findByLabelText('Full name');
-    const emailInput = screen.getByLabelText('Email address');
+    const nameInput = await screen.findByLabelText('Nome completo');
+    const emailInput = screen.getByLabelText('E-mail');
     const submitButton = screen.getByRole('button', {
-      name: 'Place order and start payment',
+      name: 'Fazer pedido e iniciar pagamento',
     });
 
     await user.click(submitButton);
 
     expect(postRequests(api, '/api/orders')).toHaveLength(0);
     expect(api.requests).toHaveLength(1);
-    expect(screen.getByText('Enter your full name.')).toBeInTheDocument();
-    expect(screen.getByText('Enter your email address.')).toBeInTheDocument();
+    expect(screen.getByText('Informe seu nome completo.')).toBeInTheDocument();
+    expect(screen.getByText('Informe seu e-mail.')).toBeInTheDocument();
     expect(nameInput).toHaveAttribute('aria-invalid', 'true');
-    expect(nameInput).toHaveAccessibleDescription('Enter your full name.');
+    expect(nameInput).toHaveAccessibleDescription('Informe seu nome completo.');
     expect(nameInput).toHaveFocus();
 
     await user.type(nameInput, 'A');
     await user.type(emailInput, 'not-an-email');
 
     expect(
-      screen.getByText('Your name must be at least 2 characters.'),
+      screen.getByText('Seu nome deve ter pelo menos 2 caracteres.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Enter a valid email address, like name@example.com.'),
+      screen.getByText('Informe um e-mail válido, como nome@exemplo.com.'),
     ).toBeInTheDocument();
 
     await user.click(submitButton);
@@ -162,22 +162,22 @@ describe('CheckoutPage', () => {
     await fillCheckoutForm(user);
 
     const summary = screen.getByRole('complementary', {
-      name: 'Order summary',
+      name: 'Resumo do pedido',
     });
 
-    expect(within(summary).getAllByText('$49.00').length).toBeGreaterThan(0);
+    expect(within(summary).getAllByText('US$ 49,00').length).toBeGreaterThan(0);
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Place order and start payment',
+        name: 'Fazer pedido e iniciar pagamento',
       }),
     );
 
     expect(
-      await screen.findByRole('heading', { name: /Order #/i }),
+      await screen.findByRole('heading', { name: /Pedido #/i }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
 
     const orderPosts = postRequests(api, '/api/orders');
@@ -212,14 +212,14 @@ describe('CheckoutPage', () => {
     ).toBe(true);
 
     const statusSummary = screen.getByRole('complementary', {
-      name: 'Order summary',
+      name: 'Resumo do pedido',
     });
 
     expect(
-      within(statusSummary).getAllByText('$52.00').length,
+      within(statusSummary).getAllByText('US$ 52,00').length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getByRole('link', { name: 'Back to storefront' }),
+      screen.getByRole('link', { name: 'Voltar para a loja' }),
     ).toHaveAttribute('href', '/');
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
     expect(screen.queryByText('ada@example.com')).not.toBeInTheDocument();
@@ -235,7 +235,7 @@ describe('CheckoutPage', () => {
     renderApp([`/checkout/${PRODUCT_ID}`]);
     await fillCheckoutForm(user);
 
-    const form = screen.getByLabelText('Full name').closest('form');
+    const form = screen.getByLabelText('Nome completo').closest('form');
 
     expect(form).not.toBeNull();
     if (form === null) {
@@ -248,14 +248,14 @@ describe('CheckoutPage', () => {
     });
 
     expect(
-      screen.getByRole('button', { name: /Creating your order/i }),
+      screen.getByRole('button', { name: /Criando seu pedido/i }),
     ).toBeDisabled();
     expect(postRequests(api, '/api/orders')).toHaveLength(1);
 
     orderDeferred.resolve(apiSuccess(makeOrder(), 201));
 
     expect(
-      await screen.findByRole('heading', { name: /Order #/i }),
+      await screen.findByRole('heading', { name: /Pedido #/i }),
     ).toBeInTheDocument();
     expect(postRequests(api, '/api/orders')).toHaveLength(1);
     expect(postRequests(api, '/api/payments')).toHaveLength(1);
@@ -271,7 +271,7 @@ describe('CheckoutPage', () => {
           return apiFailure(
             409,
             'PRODUCT_INACTIVE',
-            'Product is not available for purchase.',
+            'O produto não está disponível para compra.',
           );
         }
 
@@ -285,21 +285,21 @@ describe('CheckoutPage', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Place order and start payment',
+        name: 'Fazer pedido e iniciar pagamento',
       }),
     );
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(/We couldn.t place your order/i);
-    expect(alert).toHaveTextContent('Product is not available for purchase.');
-    expect(screen.getByLabelText('Full name')).toHaveValue('Ada Lovelace');
-    expect(screen.getByLabelText('Email address')).toHaveValue(
+    expect(alert).toHaveTextContent(/Não foi possível criar seu pedido/i);
+    expect(alert).toHaveTextContent('O produto não está disponível para compra.');
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ada Lovelace');
+    expect(screen.getByLabelText('E-mail')).toHaveValue(
       'ada@example.com',
     );
 
     const summary = screen.getByRole('complementary', {
-      name: 'Order summary',
+      name: 'Resumo do pedido',
     });
 
     expect(
@@ -309,7 +309,7 @@ describe('CheckoutPage', () => {
     expect(postRequests(api, '/api/payments')).toHaveLength(0);
 
     const retryButton = screen.getByRole('button', {
-      name: 'Place order and start payment',
+      name: 'Fazer pedido e iniciar pagamento',
     });
 
     expect(retryButton).toBeEnabled();
@@ -317,7 +317,7 @@ describe('CheckoutPage', () => {
     await user.click(retryButton);
 
     expect(
-      await screen.findByRole('heading', { name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
     expect(postRequests(api, '/api/orders')).toHaveLength(2);
     expect(postRequests(api, '/api/payments')).toHaveLength(1);
@@ -347,45 +347,45 @@ describe('CheckoutPage', () => {
     await fillCheckoutForm(user);
 
     const previewSummary = screen.getByRole('complementary', {
-      name: 'Order summary',
+      name: 'Resumo do pedido',
     });
 
     expect(
-      within(previewSummary).getAllByText('$49.00').length,
+      within(previewSummary).getAllByText('US$ 49,00').length,
     ).toBeGreaterThan(0);
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Place order and start payment',
+        name: 'Fazer pedido e iniciar pagamento',
       }),
     );
 
     expect(
-      await screen.findByRole('heading', { name: 'Your order is in.' }),
+      await screen.findByRole('heading', { name: 'Seu pedido foi registrado.' }),
     ).toBeInTheDocument();
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent('Payment not started');
+    expect(alert).toHaveTextContent('Pagamento não iniciado');
     expect(alert).toHaveTextContent(
-      'Your order was created, but the payment could not be started. Check your connection and try again.',
+      'Seu pedido foi criado, mas não foi possível iniciar o pagamento. Verifique sua conexão e tente novamente.',
     );
-    expect(screen.queryByLabelText('Full name')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument();
     expect(screen.getByText(createdOrder.id)).toBeInTheDocument();
 
     const summary = screen.getByRole('complementary', {
-      name: 'Order summary',
+      name: 'Resumo do pedido',
     });
 
-    expect(within(summary).getAllByText('$52.00').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Try payment again' })).toBeEnabled();
+    expect(within(summary).getAllByText('US$ 52,00').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Tentar iniciar o pagamento novamente' })).toBeEnabled();
     expect(postRequests(api, '/api/orders')).toHaveLength(1);
     expect(postRequests(api, '/api/payments')).toHaveLength(1);
 
-    await user.click(screen.getByRole('button', { name: 'Try payment again' }));
+    await user.click(screen.getByRole('button', { name: 'Tentar iniciar o pagamento novamente' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
 
     const orderPosts = postRequests(api, '/api/orders');
@@ -414,7 +414,7 @@ describe('CheckoutPage', () => {
           return apiFailure(
             504,
             'PROVIDER_TIMEOUT',
-            'The payment provider did not respond in time. Please try again.',
+            'O provedor de pagamento não respondeu a tempo. Tente novamente.',
           );
         }
 
@@ -428,27 +428,27 @@ describe('CheckoutPage', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Place order and start payment',
+        name: 'Fazer pedido e iniciar pagamento',
       }),
     );
 
     expect(
-      await screen.findByRole('heading', { name: 'Your order is in.' }),
+      await screen.findByRole('heading', { name: 'Seu pedido foi registrado.' }),
     ).toBeInTheDocument();
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent('Payment not started');
+    expect(alert).toHaveTextContent('Pagamento não iniciado');
     expect(alert).toHaveTextContent(
-      'Your order was created, but the payment could not be started. The payment provider did not respond in time. Please try again.',
+      'Seu pedido foi criado, mas não foi possível iniciar o pagamento. O provedor de pagamento não respondeu a tempo. Tente novamente.',
     );
     expect(alert).not.toHaveTextContent(/raw|stack|token/i);
-    expect(screen.getByRole('button', { name: 'Try payment again' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Tentar iniciar o pagamento novamente' })).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: 'Try payment again' }));
+    await user.click(screen.getByRole('button', { name: 'Tentar iniciar o pagamento novamente' }));
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
     expect(postRequests(api, '/api/orders')).toHaveLength(1);
     expect(postRequests(api, '/api/payments')).toHaveLength(2);

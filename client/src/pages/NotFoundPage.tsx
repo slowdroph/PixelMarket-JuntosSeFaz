@@ -9,11 +9,11 @@ export function NotFoundPage() {
         <FeedbackPanel
           tone="empty"
           titleAs="h1"
-          title="This page doesn’t exist."
-          message="The link may be outdated, or the page may have moved. Head back to the storefront to browse the catalog."
+          title="Esta página não existe."
+          message="O link pode estar desatualizado ou a página pode ter sido movida. Volte para a loja e navegue pelo catálogo."
           action={
             <Link to="/" className={PRIMARY_BUTTON_CLASSES}>
-              Back to storefront
+              Voltar para a loja
             </Link>
           }
         />

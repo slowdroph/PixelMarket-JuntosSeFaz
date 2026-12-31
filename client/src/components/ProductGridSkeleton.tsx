@@ -11,7 +11,7 @@ export function ProductGridSkeleton({
 
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">Loading products…</span>
+      <span className="sr-only">Carregando produtos…</span>
       <div
         aria-hidden="true"
         className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"

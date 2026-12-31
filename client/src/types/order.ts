@@ -14,7 +14,7 @@ export interface Order {
   updatedAt: string;
 }
 
-/** Public order status view: customer contact fields are not returned. */
+/** Visão pública de status do pedido: os campos de contato do cliente não são retornados. */
 export type PublicOrder = Omit<Order, 'customerName' | 'customerEmail'>;
 
 export interface CreateOrderInput {

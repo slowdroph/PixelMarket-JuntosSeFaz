@@ -22,18 +22,18 @@ import {
 
 function Breadcrumb() {
   return (
-    <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
+    <nav aria-label="Trilha de navegação" className="text-sm text-ink-soft">
       <Link
         to="/"
         className="rounded-sm font-medium transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
       >
-        Catalog
+        Catálogo
       </Link>
       <span aria-hidden="true" className="mx-2 text-ink-soft/50">
         /
       </span>
       <span className="text-ink/75" aria-current="page">
-        Order status
+        Status do pedido
       </span>
     </nav>
   );
@@ -60,7 +60,7 @@ function RefreshIcon() {
 function OrderStatusSkeleton() {
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">Loading order status…</span>
+      <span className="sr-only">Carregando status do pedido…</span>
       <div aria-hidden="true" className="mt-8 space-y-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-3">
@@ -113,15 +113,15 @@ function OrderStatusView({ orderId }: { orderId: string }) {
             titleAs="h1"
             title={
               notFound
-                ? 'We couldn’t find that order.'
-                : 'We couldn’t load your order.'
+                ? 'Não encontramos esse pedido.'
+                : 'Não foi possível carregar seu pedido.'
             }
             message={
               notFound
-                ? 'The order link may be incorrect, or the order no longer exists. Return to the storefront to keep browsing.'
+                ? 'O link do pedido pode estar incorreto ou o pedido não existe mais. Volte para a loja e continue navegando.'
                 : getErrorMessage(
                     orderError,
-                    'Something went wrong while loading your order. Please try again.',
+                    'Algo deu errado ao carregar seu pedido. Tente novamente.',
                   )
             }
             action={
@@ -136,15 +136,15 @@ function OrderStatusView({ orderId }: { orderId: string }) {
                     {isLoading ? (
                       <>
                         <Spinner />
-                        Trying again…
+                        Tentando novamente…
                       </>
                     ) : (
-                      'Try again'
+                      'Tentar novamente'
                     )}
                   </button>
                 )}
                 <Link to="/" className={SECONDARY_BUTTON_CLASSES}>
-                  Back to storefront
+                  Voltar para a loja
                 </Link>
               </>
             }
@@ -164,12 +164,12 @@ function OrderStatusView({ orderId }: { orderId: string }) {
 
       <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="eyebrow">Order status</p>
+          <p className="eyebrow">Status do pedido</p>
           <h1 className="mt-2 font-display text-4xl leading-[1.02] tracking-[-0.02em] text-ink sm:text-5xl">
-            Order #{formatShortReference(order.id)}
+            Pedido #{formatShortReference(order.id)}
           </h1>
           <p className="mt-3 text-sm leading-6 text-ink-soft">
-            Placed {formatDateTime(order.createdAt)} · Last updated{' '}
+            Criado em {formatDateTime(order.createdAt)} · Última atualização em{' '}
             {formatDateTime(order.updatedAt)}
           </p>
         </div>
@@ -189,12 +189,12 @@ function OrderStatusView({ orderId }: { orderId: string }) {
             {isLoading ? (
               <>
                 <Spinner />
-                Refreshing…
+                Atualizando…
               </>
             ) : (
               <>
                 <RefreshIcon />
-                Refresh status
+                Atualizar status
               </>
             )}
           </button>
@@ -209,17 +209,17 @@ function OrderStatusView({ orderId }: { orderId: string }) {
               aria-labelledby="payment-error-heading"
               className="rounded-3xl border border-danger/20 bg-surface p-6 shadow-card sm:p-8"
             >
-              <p className="eyebrow">Payment status</p>
+              <p className="eyebrow">Status do pagamento</p>
               <h2
                 id="payment-error-heading"
                 className="mt-2 font-display text-3xl leading-tight tracking-[-0.01em] text-ink sm:text-4xl"
               >
-                We couldn’t load payment details.
+                Não foi possível carregar os detalhes do pagamento.
               </h2>
               <p className="mt-3 max-w-xl text-base leading-7 text-ink-soft">
                 {getErrorMessage(
                   paymentsError,
-                  'Something went wrong while loading payment details for this order.',
+                  'Algo deu errado ao carregar os detalhes do pagamento deste pedido.',
                 )}
               </p>
               <button
@@ -228,7 +228,7 @@ function OrderStatusView({ orderId }: { orderId: string }) {
                 disabled={isLoading}
                 className={`${SECONDARY_BUTTON_CLASSES} mt-6`}
               >
-                Try again
+                Tentar novamente
               </button>
             </section>
           ) : (
@@ -245,7 +245,7 @@ function OrderStatusView({ orderId }: { orderId: string }) {
                   id="payment-attempts-heading"
                   className="font-display text-2xl leading-tight tracking-[-0.01em] text-ink"
                 >
-                  Earlier payment attempts
+                  Tentativas anteriores de pagamento
                 </h2>
                 <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft">
                   {previousPayments.length}
@@ -270,7 +270,7 @@ function OrderStatusView({ orderId }: { orderId: string }) {
                         </span>
                       </div>
                       <p className="text-xs leading-5 text-ink-soft">
-                        Started {formatDateTime(payment.createdAt)} · Ref{' '}
+                        Iniciado em {formatDateTime(payment.createdAt)} · Ref.{' '}
                         <span className="font-mono text-ink">
                           {formatShortReference(payment.id)}
                         </span>
@@ -291,28 +291,28 @@ function OrderStatusView({ orderId }: { orderId: string }) {
             id="order-summary-heading"
             className="font-display text-2xl leading-tight tracking-[-0.01em] text-ink"
           >
-            Order summary
+            Resumo do pedido
           </h2>
 
           <dl className="mt-5 space-y-3 text-sm">
             <div className="flex items-start justify-between gap-4">
-              <dt className="shrink-0 text-ink-soft">Order reference</dt>
+              <dt className="shrink-0 text-ink-soft">Referência do pedido</dt>
               <dd className="break-all text-right font-mono text-xs leading-5 text-ink">
                 {order.id}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-ink-soft">Quantity</dt>
+              <dt className="text-ink-soft">Quantidade</dt>
               <dd className="font-medium text-ink">{order.quantity}</dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-ink-soft">Unit price</dt>
+              <dt className="text-ink-soft">Preço unitário</dt>
               <dd className="font-medium text-ink">
                 {formatCurrency(order.unitPrice, order.currency)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
-              <dt className="font-semibold text-ink">Order total</dt>
+              <dt className="font-semibold text-ink">Total do pedido</dt>
               <dd className="font-display text-3xl leading-none text-ink">
                 {formatCurrency(order.totalAmount, order.currency)}
               </dd>
@@ -320,7 +320,7 @@ function OrderStatusView({ orderId }: { orderId: string }) {
           </dl>
 
           <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5">
-            <span className="text-sm text-ink-soft">Order status</span>
+            <span className="text-sm text-ink-soft">Status do pedido</span>
             <StatusBadge
               label={orderPresentation.label}
               tone={orderPresentation.tone}
@@ -328,19 +328,19 @@ function OrderStatusView({ orderId }: { orderId: string }) {
           </div>
 
           <p className="mt-5 rounded-2xl bg-paper px-4 py-3 text-xs leading-5 text-ink-soft">
-            For your privacy, this page doesn’t show the customer name or email
-            used at checkout.
+            Para sua privacidade, esta página não exibe o nome nem o e-mail
+            informados no checkout.
           </p>
 
           <div className="mt-6">
             <Link to="/" className={`${PRIMARY_BUTTON_CLASSES} w-full`}>
-              Back to storefront
+              Voltar para a loja
             </Link>
           </div>
 
           <p className="mt-4 text-xs leading-5 text-ink-soft">
-            Payment statuses are read directly from PixelMarket’s records and
-            can’t be changed from this page.
+            Os status de pagamento são lidos diretamente dos registros do
+            PixelMarket e não podem ser alterados nesta página.
           </p>
         </aside>
       </div>

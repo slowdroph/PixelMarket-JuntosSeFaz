@@ -25,12 +25,12 @@ import {
 
 function Breadcrumb({ productName }: { productName: string | null }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
+    <nav aria-label="Trilha de navegação" className="text-sm text-ink-soft">
       <Link
         to="/"
         className="rounded-sm font-medium transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
       >
-        Catalog
+        Catálogo
       </Link>
       {productName !== null && (
         <>
@@ -44,7 +44,7 @@ function Breadcrumb({ productName }: { productName: string | null }) {
         /
       </span>
       <span className="text-ink/75" aria-current="page">
-        Checkout
+        Finalizar compra
       </span>
     </nav>
   );
@@ -53,7 +53,7 @@ function Breadcrumb({ productName }: { productName: string | null }) {
 function CheckoutSkeleton() {
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">Loading checkout…</span>
+      <span className="sr-only">Carregando finalização da compra…</span>
       <div
         aria-hidden="true"
         className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10"
@@ -231,15 +231,15 @@ function CheckoutView({ productId }: { productId: string }) {
             titleAs="h1"
             title={
               unavailable
-                ? 'This product isn’t available for checkout.'
-                : 'We couldn’t prepare your checkout.'
+                ? 'Este produto não está disponível para finalização da compra.'
+                : 'Não foi possível preparar a finalização da sua compra.'
             }
             message={
               unavailable
-                ? 'It may have been removed, or the link may be incorrect. Return to the catalog to choose another product.'
+                ? 'Ele pode ter sido removido ou o link pode estar incorreto. Volte ao catálogo para escolher outro produto.'
                 : getErrorMessage(
                     error,
-                    'Something went wrong while loading this product. Please try again.',
+                    'Algo deu errado ao carregar este produto. Tente novamente.',
                   )
             }
             action={
@@ -250,11 +250,11 @@ function CheckoutView({ productId }: { productId: string }) {
                     onClick={reload}
                     className={PRIMARY_BUTTON_CLASSES}
                   >
-                    Try again
+                    Tentar novamente
                   </button>
                 )}
                 <Link to="/" className={SECONDARY_BUTTON_CLASSES}>
-                  Back to catalog
+                  Voltar ao catálogo
                 </Link>
               </>
             }
@@ -272,11 +272,11 @@ function CheckoutView({ productId }: { productId: string }) {
           <FeedbackPanel
             tone="empty"
             titleAs="h1"
-            title="This product isn’t available for checkout."
-            message="It may have been removed, or the link may be incorrect. Return to the catalog to choose another product."
+            title="Este produto não está disponível para finalização da compra."
+            message="Ele pode ter sido removido ou o link pode estar incorreto. Volte ao catálogo para escolher outro produto."
             action={
               <Link to="/" className={SECONDARY_BUTTON_CLASSES}>
-                Back to catalog
+                Voltar ao catálogo
               </Link>
             }
           />
@@ -304,14 +304,14 @@ function CheckoutView({ productId }: { productId: string }) {
       <Breadcrumb productName={product.name} />
 
       <div className="mt-6">
-        <p className="eyebrow">Checkout</p>
+        <p className="eyebrow">Finalizar compra</p>
         <h1 className="mt-2 font-display text-4xl leading-[1.02] tracking-[-0.02em] text-ink sm:text-5xl">
-          Complete your order.
+          Conclua seu pedido.
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-ink-soft">
           {createdOrder !== null
-            ? 'Your order has been created. Start the pending payment to follow it on the order status page.'
-            : 'Enter your details below. We’ll create your order with the server-confirmed price and start a pending payment.'}
+            ? 'Seu pedido foi criado. Inicie o pagamento pendente para acompanhá-lo na página de status do pedido.'
+            : 'Informe seus dados abaixo. Vamos criar seu pedido com o preço confirmado pelo servidor e iniciar um pagamento pendente.'}
         </p>
       </div>
 
@@ -327,25 +327,25 @@ function CheckoutView({ productId }: { productId: string }) {
                   <CheckIcon />
                 </span>
                 <div>
-                  <p className="eyebrow">Order created</p>
+                  <p className="eyebrow">Pedido criado</p>
                   <h2
                     id="customer-details-heading"
                     className="mt-1 font-display text-3xl leading-tight tracking-[-0.01em] text-ink"
                   >
-                    Your order is in.
+                    Seu pedido foi registrado.
                   </h2>
                 </div>
               </div>
 
               <dl className="mt-6 space-y-3 rounded-2xl border border-line bg-paper/60 p-4 text-sm sm:p-5">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-                  <dt className="text-ink-soft">Order reference</dt>
+                  <dt className="text-ink-soft">Referência do pedido</dt>
                   <dd className="break-all font-mono text-xs leading-5 text-ink sm:text-right">
                     {createdOrder.id}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <dt className="text-ink-soft">Confirmed total</dt>
+                  <dt className="text-ink-soft">Total confirmado</dt>
                   <dd className="font-semibold text-ink">
                     {formatCurrency(
                       createdOrder.totalAmount,
@@ -360,7 +360,7 @@ function CheckoutView({ productId }: { productId: string }) {
                   role="alert"
                   className="mt-6 rounded-2xl border border-danger/20 bg-danger-soft px-4 py-4 text-sm leading-6 text-danger"
                 >
-                  <p className="font-semibold">Payment not started</p>
+                  <p className="font-semibold">Pagamento não iniciado</p>
                   <p className="mt-1">{submission.error}</p>
                 </div>
               ) : (
@@ -369,8 +369,8 @@ function CheckoutView({ productId }: { productId: string }) {
                   className="mt-6 flex items-center gap-2 rounded-2xl border border-line bg-paper/60 px-4 py-3.5 text-sm leading-6 text-ink-soft"
                 >
                   <Spinner />
-                  Starting your payment and taking you to the order status
-                  page…
+                  Iniciando seu pagamento e levando você à página de status do
+                  pedido…
                 </p>
               )}
 
@@ -389,23 +389,23 @@ function CheckoutView({ productId }: { productId: string }) {
                       {submission.isSubmitting ? (
                         <>
                           <Spinner />
-                          Starting payment…
+                          Iniciando pagamento…
                         </>
                       ) : (
-                        'Try payment again'
+                        'Tentar iniciar o pagamento novamente'
                       )}
                     </button>
                     <Link
                       to={`/orders/${createdOrder.id}`}
                       className={SECONDARY_BUTTON_CLASSES}
                     >
-                      View order status
+                      Ver status do pedido
                     </Link>
                   </div>
                   <p className="mt-4 text-xs leading-5 text-ink-soft">
-                    Retrying only starts the payment for this existing order. It
-                    will not create a second order, and your details are not
-                    needed again.
+                    Tentar novamente apenas inicia o pagamento para este pedido
+                    já existente. Nenhum segundo pedido será criado e seus
+                    dados não precisam ser informados outra vez.
                   </p>
                 </>
               )}
@@ -414,16 +414,16 @@ function CheckoutView({ productId }: { productId: string }) {
             <form noValidate onSubmit={handleSubmit} aria-labelledby="customer-details-heading">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="eyebrow">Your details</p>
+                  <p className="eyebrow">Seus dados</p>
                   <h2
                     id="customer-details-heading"
                     className="mt-1 font-display text-3xl leading-tight tracking-[-0.01em] text-ink"
                   >
-                    Almost there.
+                    Falta pouco.
                   </h2>
                 </div>
                 <span className="shrink-0 rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold text-ink-soft">
-                  Step 1 of 2
+                  Etapa 1 de 2
                 </span>
               </div>
 
@@ -432,7 +432,7 @@ function CheckoutView({ productId }: { productId: string }) {
                   role="alert"
                   className="mt-6 rounded-2xl border border-danger/20 bg-danger-soft px-4 py-4 text-sm leading-6 text-danger"
                 >
-                  <p className="font-semibold">We couldn’t place your order.</p>
+                  <p className="font-semibold">Não foi possível criar seu pedido.</p>
                   <p className="mt-1">{submission.error}</p>
                 </div>
               )}
@@ -443,7 +443,7 @@ function CheckoutView({ productId }: { productId: string }) {
                     htmlFor="customerName"
                     className="block text-sm font-semibold text-ink"
                   >
-                    Full name
+                    Nome completo
                   </label>
                   <input
                     ref={nameInputRef}
@@ -451,7 +451,7 @@ function CheckoutView({ productId }: { productId: string }) {
                     name="customerName"
                     type="text"
                     autoComplete="name"
-                    placeholder="Ada Lovelace"
+                    placeholder="Maria Silva"
                     value={values.customerName}
                     onChange={handleNameChange}
                     onBlur={() => {
@@ -486,7 +486,7 @@ function CheckoutView({ productId }: { productId: string }) {
                     htmlFor="customerEmail"
                     className="block text-sm font-semibold text-ink"
                   >
-                    Email address
+                    E-mail
                   </label>
                   <input
                     ref={emailInputRef}
@@ -495,7 +495,7 @@ function CheckoutView({ productId }: { productId: string }) {
                     type="email"
                     inputMode="email"
                     autoComplete="email"
-                    placeholder="ada@example.com"
+                    placeholder="maria@exemplo.com"
                     value={values.customerEmail}
                     onChange={handleEmailChange}
                     onBlur={() => {
@@ -536,20 +536,20 @@ function CheckoutView({ productId }: { productId: string }) {
                   <>
                     <Spinner />
                     {submission.stage === 'creating-order'
-                      ? 'Creating your order…'
-                      : 'Starting your payment…'}
+                      ? 'Criando seu pedido…'
+                      : 'Iniciando seu pagamento…'}
                   </>
                 ) : (
-                  'Place order and start payment'
+                  'Fazer pedido e iniciar pagamento'
                 )}
               </button>
 
               <p className="mt-3 text-center text-xs leading-5 text-ink-soft">
-                A pending payment will be created after your order. Payment
-                approval is only shown once it is recorded by PixelMarket.
+                Um pagamento pendente será criado após o seu pedido. A aprovação
+                só é exibida quando é registrada pelo PixelMarket.
               </p>
               <p className="mt-2 text-center text-xs leading-5 text-ink-soft">
-                Your name and email are used to create this order only.
+                Seu nome e e-mail são usados apenas para criar este pedido.
               </p>
             </form>
           )}
@@ -564,7 +564,7 @@ function CheckoutView({ productId }: { productId: string }) {
               id="order-summary-heading"
               className="font-display text-2xl leading-tight tracking-[-0.01em] text-ink"
             >
-              Order summary
+              Resumo do pedido
             </h2>
             <span className="rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold text-ink-soft">
               Digital
@@ -591,13 +591,13 @@ function CheckoutView({ productId }: { productId: string }) {
 
           <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-ink-soft">Price</dt>
+              <dt className="text-ink-soft">Preço</dt>
               <dd className="font-medium text-ink">
                 {formatCurrency(summaryUnitPrice, summaryCurrency)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-ink-soft">Quantity</dt>
+              <dt className="text-ink-soft">Quantidade</dt>
               <dd className="font-medium text-ink">{summaryQuantity}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
@@ -610,12 +610,13 @@ function CheckoutView({ productId }: { productId: string }) {
 
           <p className="mt-4 text-xs leading-5 text-ink-soft">
             {createdOrder !== null
-              ? 'Total confirmed by the server when your order was created.'
-              : 'The final price and total are confirmed by the server when you place the order.'}
+              ? 'Total confirmado pelo servidor quando o seu pedido foi criado.'
+              : 'O preço final e o total são confirmados pelo servidor quando você faz o pedido.'}
           </p>
 
           <p className="mt-5 rounded-2xl bg-paper px-4 py-3 text-xs leading-5 text-ink-soft">
-            Prices are never calculated or trusted in the browser.
+            Os preços nunca são calculados nem considerados confiáveis no
+            navegador.
           </p>
         </aside>
       </div>

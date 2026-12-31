@@ -31,7 +31,7 @@ describe('StorefrontPage', () => {
 
     renderPage(<StorefrontPage />);
 
-    expect(screen.getByText('Loading products…')).toBeInTheDocument();
+    expect(screen.getByText('Carregando produtos…')).toBeInTheDocument();
 
     const firstTitle = await screen.findByRole('heading', {
       level: 3,
@@ -48,7 +48,7 @@ describe('StorefrontPage', () => {
       expect(
         within(firstCard).getByText(/A complete Figma library/),
       ).toBeInTheDocument();
-      expect(within(firstCard).getByText('$49.00')).toBeInTheDocument();
+      expect(within(firstCard).getByText('US$ 49,00')).toBeInTheDocument();
     }
 
     const secondTitle = screen.getByRole('heading', {
@@ -63,11 +63,11 @@ describe('StorefrontPage', () => {
         'href',
         `/products/${SECOND_PRODUCT_ID}`,
       );
-      expect(within(secondCard).getByText('$39.00')).toBeInTheDocument();
+      expect(within(secondCard).getByText('US$ 39,00')).toBeInTheDocument();
       expect(within(secondCard).getByText('Design Assets')).toBeInTheDocument();
     }
 
-    expect(screen.getByText('2 products')).toBeInTheDocument();
+    expect(screen.getByText('2 produtos')).toBeInTheDocument();
     expect(api.requests).toHaveLength(1);
     expect(api.requests[0]?.url).toBe(`${API_BASE_URL}/api/products`);
   });
@@ -84,12 +84,12 @@ describe('StorefrontPage', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'The shelves are being restocked.',
+        name: 'As prateleiras estão sendo reabastecidas.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('0 products')).toBeInTheDocument();
+    expect(screen.getByText('0 produtos')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Refresh catalog' }));
+    await user.click(screen.getByRole('button', { name: 'Atualizar catálogo' }));
 
     expect(
       await screen.findByRole('heading', { level: 3, name: 'Creator UI Kit' }),
@@ -114,15 +114,15 @@ describe('StorefrontPage', () => {
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(/We couldn.t load the catalog/i);
+    expect(alert).toHaveTextContent(/Não foi possível carregar o catálogo/i);
     expect(alert).toHaveTextContent(
-      'Unable to reach PixelMarket. Check your connection and try again.',
+      'Não foi possível acessar o PixelMarket. Verifique sua conexão e tente novamente.',
     );
     expect(
       screen.queryByRole('heading', { level: 3, name: 'Creator UI Kit' }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(
       await screen.findByRole('heading', { level: 3, name: 'Creator UI Kit' }),

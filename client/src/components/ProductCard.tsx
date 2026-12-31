@@ -58,7 +58,7 @@ export function ProductCard({ product }: ProductCardProps) {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-accent transition group-hover:gap-2.5 motion-reduce:transition-none"
             aria-hidden="true"
           >
-            View details
+            Ver detalhes
             <ArrowUpRightIcon />
           </span>
         </div>

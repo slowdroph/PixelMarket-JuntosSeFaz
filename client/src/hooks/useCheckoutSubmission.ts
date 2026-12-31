@@ -23,17 +23,18 @@ export interface CheckoutSubmission {
 }
 
 function describePaymentFailure(error: unknown): string {
-  const prefix = 'Your order was created, but the payment could not be started.';
+  const prefix =
+    'Seu pedido foi criado, mas não foi possível iniciar o pagamento.';
 
   if (error instanceof ApiError) {
     if (error.status === 0) {
-      return `${prefix} Check your connection and try again.`;
+      return `${prefix} Verifique sua conexão e tente novamente.`;
     }
 
     return `${prefix} ${error.message}`;
   }
 
-  return `${prefix} Please try again.`;
+  return `${prefix} Tente novamente.`;
 }
 
 export function useCheckoutSubmission(productId: string): CheckoutSubmission {
@@ -52,8 +53,8 @@ export function useCheckoutSubmission(productId: string): CheckoutSubmission {
         await createPayment(orderId);
         setCompletedOrderId(orderId);
       } catch (paymentError: unknown) {
-        // An active payment already exists for this order, so the order is
-        // ready to be viewed on its status page.
+        // Já existe um pagamento ativo para este pedido, então ele está
+        // pronto para ser consultado na página de status.
         if (
           paymentError instanceof ApiError &&
           paymentError.code === 'PAYMENT_ALREADY_EXISTS'
@@ -82,8 +83,8 @@ export function useCheckoutSubmission(productId: string): CheckoutSubmission {
       let order: Order;
 
       try {
-        // Only customer details, product reference and quantity are sent.
-        // Prices, totals, currency and status are always derived by the API.
+        // Apenas os dados do cliente, a referência do produto e a quantidade
+        // são enviados. Preços, totais, moeda e status sempre vêm da API.
         order = await createOrder({
           customerName: values.customerName.trim(),
           customerEmail: values.customerEmail.trim(),
@@ -94,7 +95,7 @@ export function useCheckoutSubmission(productId: string): CheckoutSubmission {
         setError(
           getValidationDetailsMessage(
             orderError,
-            'We could not place your order. Please try again.',
+            'Não foi possível criar seu pedido. Tente novamente.',
           ),
         );
         setStage('idle');

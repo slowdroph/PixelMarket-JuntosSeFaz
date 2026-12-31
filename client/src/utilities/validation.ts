@@ -18,20 +18,20 @@ export function validateCheckoutForm(
   const email = values.customerEmail.trim();
 
   if (name.length === 0) {
-    errors.customerName = 'Enter your full name.';
+    errors.customerName = 'Informe seu nome completo.';
   } else if (name.length < 2) {
-    errors.customerName = 'Your name must be at least 2 characters.';
+    errors.customerName = 'Seu nome deve ter pelo menos 2 caracteres.';
   } else if (name.length > 120) {
-    errors.customerName = 'Your name must be 120 characters or fewer.';
+    errors.customerName = 'Seu nome deve ter no máximo 120 caracteres.';
   }
 
   if (email.length === 0) {
-    errors.customerEmail = 'Enter your email address.';
+    errors.customerEmail = 'Informe seu e-mail.';
   } else if (email.length > 254) {
-    errors.customerEmail = 'Your email address must be 254 characters or fewer.';
+    errors.customerEmail = 'Seu e-mail deve ter no máximo 254 caracteres.';
   } else if (!EMAIL_PATTERN.test(email)) {
     errors.customerEmail =
-      'Enter a valid email address, like name@example.com.';
+      'Informe um e-mail válido, como nome@exemplo.com.';
   }
 
   return errors;

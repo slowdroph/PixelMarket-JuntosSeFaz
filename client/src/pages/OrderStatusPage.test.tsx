@@ -50,12 +50,12 @@ const ORDER_ROUTE = `/orders/${ORDER_ID}`;
 const PAYMENT_STATUS_CASES: ReadonlyArray<
   readonly [PaymentStatus, string, RegExp]
 > = [
-  ['pending', 'Awaiting payment', /waiting to be processed/i],
-  ['processing', 'Payment processing', /being processed/i],
-  ['approved', 'Payment approved', /has been approved/i],
-  ['rejected', 'Payment rejected', /was rejected/i],
-  ['cancelled', 'Payment cancelled', /was cancelled/i],
-  ['failed', 'Payment failed', /did not go through/i],
+  ['pending', 'Aguardando pagamento', /aguardando processamento/i],
+  ['processing', 'Pagamento em processamento', /está em processamento/i],
+  ['approved', 'Pagamento aprovado', /foi aprovado em ambiente de testes/i],
+  ['rejected', 'Pagamento recusado', /foi recusado/i],
+  ['cancelled', 'Pagamento cancelado', /foi cancelado/i],
+  ['failed', 'Falha no pagamento', /não foi concluído/i],
 ];
 
 describe('OrderStatusPage', () => {
@@ -69,18 +69,18 @@ describe('OrderStatusPage', () => {
 
       renderApp([ORDER_ROUTE]);
 
-      expect(screen.getByText('Loading order status…')).toBeInTheDocument();
+      expect(screen.getByText('Carregando status do pedido…')).toBeInTheDocument();
 
       expect(
         await screen.findByRole('heading', { level: 2, name: label }),
       ).toBeInTheDocument();
       expect(screen.getByText(descriptionPattern)).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: /Refresh status/i }),
+        screen.getByRole('button', { name: /Atualizar status/i }),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole('button', {
-          name: /approve|reject|cancel|mark as paid|change status/i,
+          name: /aprovar|rejeitar|cancelar|marcar como pago|alterar status/i,
         }),
       ).not.toBeInTheDocument();
     },
@@ -99,12 +99,12 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
     expect(screen.queryByText('ada@example.com')).not.toBeInTheDocument();
     expect(
-      screen.getByText(/doesn.t show the customer name or email/i),
+      screen.getByText(/não exibe o nome nem o e-mail/i),
     ).toBeInTheDocument();
   });
 
@@ -116,12 +116,12 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Not started' }),
+      await screen.findByRole('heading', { level: 2, name: 'Não iniciado' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/No payment has been started for this order yet/i),
+      screen.getByText(/Nenhum pagamento foi iniciado para este pedido ainda/i),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Payment reference')).not.toBeInTheDocument();
+    expect(screen.queryByText('Referência do pagamento')).not.toBeInTheDocument();
   });
 
   it('shows earlier payment attempts from the API alongside the latest status', async () => {
@@ -136,38 +136,38 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Earlier payment attempts' }),
+      screen.getByRole('heading', { name: 'Tentativas anteriores de pagamento' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Payment failed')).toBeInTheDocument();
+    expect(screen.getByText('Falha no pagamento')).toBeInTheDocument();
   });
 
   it('keeps order details visible when payment details fail to load', async () => {
     createStatusApi({
       orderResponse: () => apiSuccess(makePublicOrder({ totalAmount: 5200 })),
       paymentsResponse: () =>
-        apiFailure(500, 'INTERNAL_SERVER_ERROR', 'An unexpected error occurred.'),
+        apiFailure(500, 'INTERNAL_SERVER_ERROR', 'Ocorreu um erro inesperado.'),
     });
 
     renderApp([ORDER_ROUTE]);
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(/We couldn.t load payment details/i);
-    expect(alert).toHaveTextContent('An unexpected error occurred.');
+    expect(alert).toHaveTextContent(/Não foi possível carregar os detalhes do pagamento/i);
+    expect(alert).toHaveTextContent('Ocorreu um erro inesperado.');
     expect(
-      screen.getByRole('heading', { level: 1, name: /Order #/i }),
+      screen.getByRole('heading', { level: 1, name: /Pedido #/i }),
     ).toBeInTheDocument();
 
     const summary = screen.getByRole('complementary', {
-      name: 'Order summary',
+      name: 'Resumo do pedido',
     });
 
-    expect(within(summary).getAllByText('$52.00').length).toBeGreaterThan(0);
+    expect(within(summary).getAllByText('US$ 52,00').length).toBeGreaterThan(0);
     expect(
-      within(alert).getByRole('button', { name: 'Try again' }),
+      within(alert).getByRole('button', { name: 'Tentar novamente' }),
     ).toBeInTheDocument();
   });
 
@@ -183,14 +183,14 @@ describe('OrderStatusPage', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /We couldn.t find that order/i,
+        name: /Não encontramos esse pedido/i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Back to storefront' }),
+      screen.getByRole('link', { name: 'Voltar para a loja' }),
     ).toHaveAttribute('href', '/');
     expect(
-      screen.queryByRole('button', { name: 'Try again' }),
+      screen.queryByRole('button', { name: 'Tentar novamente' }),
     ).not.toBeInTheDocument();
     expect(api.requests).toHaveLength(2);
   });
@@ -224,17 +224,17 @@ describe('OrderStatusPage', () => {
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(/We couldn.t load your order/i);
+    expect(alert).toHaveTextContent(/Não foi possível carregar seu pedido/i);
     expect(alert).toHaveTextContent(
-      'Unable to reach PixelMarket. Check your connection and try again.',
+      'Não foi possível acessar o PixelMarket. Verifique sua conexão e tente novamente.',
     );
 
-    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await user.click(within(alert).getByRole('button', { name: 'Tentar novamente' }));
 
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: 'Payment processing',
+        name: 'Pagamento em processamento',
       }),
     ).toBeInTheDocument();
     expect(orderAttempts).toBe(2);
@@ -256,15 +256,15 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Refresh status/i }));
+    await user.click(screen.getByRole('button', { name: /Atualizar status/i }));
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Payment approved' }),
+      await screen.findByRole('heading', { level: 2, name: 'Pagamento aprovado' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/has been approved/i)).toBeInTheDocument();
+    expect(screen.getByText(/foi aprovado em ambiente de testes/i)).toBeInTheDocument();
     expect(paymentRequests).toBe(2);
   });
 
@@ -292,28 +292,28 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Juntos Se Faz')).toBeInTheDocument();
-    expect(screen.getByText('Staging (simulated)')).toBeInTheDocument();
+    expect(screen.getByText('Staging (simulado)')).toBeInTheDocument();
     expect(
-      screen.getByText(/Staging environment — simulated payment/i),
+      screen.getByText(/Ambiente de staging — pagamento simulado/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/not a real payment confirmation/i)).toBeInTheDocument();
+    expect(screen.getByText(/não é uma confirmação de pagamento real/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/cannot be paid or transfer real money/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 3, name: 'PIX instructions' }),
+      screen.getByText(/não podem ser pagos nem transferir dinheiro real/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Simulated PIX code — not payable'),
+      screen.getByRole('heading', { level: 3, name: 'Instruções PIX' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Simulado · não pagável'),
     ).toBeInTheDocument();
     expect(screen.getByText(stagingCode)).toBeInTheDocument();
     expect(
-      screen.getByText(/It cannot be paid and cannot transfer real money/i),
+      screen.getByText(/Não pode ser pago nem transferir dinheiro real/i),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^PIX code$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Código PIX$/)).not.toBeInTheDocument();
   });
 
   it('shows mock provider labels and makes clear that no gateway was contacted', async () => {
@@ -324,21 +324,21 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Mock provider')).toBeInTheDocument();
-    expect(screen.getByText('Mock (local simulation)')).toBeInTheDocument();
+    expect(screen.getByText('Provedor mock')).toBeInTheDocument();
+    expect(screen.getByText('Mock (simulação local)')).toBeInTheDocument();
     expect(
-      screen.getByText(/Mock environment — local simulation/i),
+      screen.getByText(/Ambiente mock — simulação local/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/no payment gateway was contacted/i)).toBeInTheDocument();
+    expect(screen.getByText(/nenhum gateway de pagamento foi contatado/i)).toBeInTheDocument();
     expect(
       screen.getByText(`MOCK_PIX_NOT_PAYABLE_${PAYMENT_ID}`),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Simulated PIX code — not payable'),
+      screen.getByText('Simulado · não pagável'),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^PIX code$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Código PIX$/)).not.toBeInTheDocument();
   });
 
   it('handles a pending payment without PIX instructions gracefully', async () => {
@@ -350,18 +350,18 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 3, name: 'PIX instructions' }),
+      screen.getByRole('heading', { level: 3, name: 'Instruções PIX' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'No PIX instructions are available for this payment attempt.',
+        'Nenhuma instrução PIX está disponível para esta tentativa de pagamento.',
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText('Simulated PIX code — not payable'),
+      screen.queryByText('Simulado · não pagável'),
     ).not.toBeInTheDocument();
   });
 
@@ -382,18 +382,18 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Payment failed' }),
+      await screen.findByRole('heading', { level: 2, name: 'Falha no pagamento' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Juntos Se Faz')).toBeInTheDocument();
-    expect(screen.getByText('Staging (simulated)')).toBeInTheDocument();
+    expect(screen.getByText('Staging (simulado)')).toBeInTheDocument();
     expect(
-      screen.getByText(/This simulated payment did not go through/i),
+      screen.getByText(/Este pagamento simulado não foi concluído/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Staging environment — simulated payment/i),
+      screen.getByText(/Ambiente de staging — pagamento simulado/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { level: 3, name: 'PIX instructions' }),
+      screen.queryByRole('heading', { level: 3, name: 'Instruções PIX' }),
     ).not.toBeInTheDocument();
   });
 
@@ -414,16 +414,16 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Payment approved' }),
+      await screen.findByRole('heading', { level: 2, name: 'Pagamento aprovado' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/The simulated provider reports this payment has been approved in a test environment/i),
+      screen.getByText(/O provedor simulado informa que este pagamento foi aprovado em ambiente de testes/i),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText(/This is not a real payment confirmation/i).length,
+      screen.getAllByText(/Esta não é uma confirmação de pagamento real/i).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.queryByRole('heading', { level: 3, name: 'PIX instructions' }),
+      screen.queryByRole('heading', { level: 3, name: 'Instruções PIX' }),
     ).not.toBeInTheDocument();
   });
 
@@ -444,12 +444,12 @@ describe('OrderStatusPage', () => {
     renderApp([ORDER_ROUTE]);
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Awaiting payment' }),
+      await screen.findByRole('heading', { level: 2, name: 'Aguardando pagamento' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Manual payment')).toBeInTheDocument();
-    expect(screen.getByText('Not recorded')).toBeInTheDocument();
+    expect(screen.getByText('Pagamento manual')).toBeInTheDocument();
+    expect(screen.getByText('Não registrado')).toBeInTheDocument();
     expect(
-      screen.queryByRole('note', { name: 'Simulation notice' }),
+      screen.queryByRole('note', { name: 'Aviso de simulação' }),
     ).not.toBeInTheDocument();
   });
 });

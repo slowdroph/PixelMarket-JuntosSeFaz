@@ -58,7 +58,7 @@ function parseApiError(payload: unknown, status: number): ApiError {
     const message =
       typeof errorBody.message === 'string' && errorBody.message.length > 0
         ? errorBody.message
-        : 'The request could not be completed.';
+        : 'Não foi possível concluir a requisição.';
     const code =
       typeof errorBody.code === 'string' && errorBody.code.length > 0
         ? errorBody.code
@@ -69,7 +69,7 @@ function parseApiError(payload: unknown, status: number): ApiError {
   }
 
   return new ApiError(
-    `The request failed with status ${status}.`,
+    `A requisição falhou com o status ${status}.`,
     status,
     'HTTP_ERROR',
   );
@@ -81,8 +81,8 @@ interface RequestOptions {
 }
 
 /**
- * Central fetch wrapper for the public PixelMarket API.
- * Always resolves the unwrapped `{ data }` payload or throws an ApiError.
+ * Wrapper central de fetch para a API pública do PixelMarket.
+ * Sempre resolve o payload `{ data }` desembrulhado ou lança um ApiError.
  */
 export async function request<T>(
   path: string,
@@ -105,7 +105,7 @@ export async function request<T>(
     response = await fetch(`${API_BASE_URL}${path}`, init);
   } catch (error: unknown) {
     throw new ApiError(
-      'Unable to reach PixelMarket. Check your connection and try again.',
+      'Não foi possível acessar o PixelMarket. Verifique sua conexão e tente novamente.',
       0,
       'NETWORK_ERROR',
       [],
@@ -120,7 +120,7 @@ export async function request<T>(
   } catch (error: unknown) {
     if (!response.ok) {
       throw new ApiError(
-        `The request failed with status ${response.status}.`,
+        `A requisição falhou com o status ${response.status}.`,
         response.status,
         'HTTP_ERROR',
         [],
@@ -129,7 +129,7 @@ export async function request<T>(
     }
 
     throw new ApiError(
-      'The server returned an unexpected response. Please try again.',
+      'O servidor retornou uma resposta inesperada. Tente novamente.',
       response.status,
       'INVALID_RESPONSE',
       [],
@@ -143,7 +143,7 @@ export async function request<T>(
 
   if (!isRecord(payload) || !('data' in payload)) {
     throw new ApiError(
-      'The server returned an unexpected response. Please try again.',
+      'O servidor retornou uma resposta inesperada. Tente novamente.',
       response.status,
       'INVALID_RESPONSE',
     );

@@ -24,7 +24,7 @@ describe('ProductDetailPage', () => {
       path: '/products/:id',
     });
 
-    expect(screen.getByText('Loading product details…')).toBeInTheDocument();
+    expect(screen.getByText('Carregando detalhes do produto…')).toBeInTheDocument();
 
     expect(
       await screen.findByRole('heading', { level: 1, name: product.name }),
@@ -32,10 +32,10 @@ describe('ProductDetailPage', () => {
     expect(screen.getByRole('img', { name: product.name })).toBeInTheDocument();
     expect(screen.getByText(product.description)).toBeInTheDocument();
     expect(screen.getByText(product.category)).toBeInTheDocument();
-    expect(screen.getByText('$49.00')).toBeInTheDocument();
+    expect(screen.getByText('US$ 49,00')).toBeInTheDocument();
 
     const checkoutLink = screen.getByRole('link', {
-      name: /Continue to checkout/i,
+      name: /Continuar para a finalização da compra/i,
     });
 
     expect(checkoutLink).toHaveAttribute('href', `/checkout/${PRODUCT_ID}`);
@@ -61,20 +61,20 @@ describe('ProductDetailPage', () => {
       expect(
         await screen.findByRole('heading', {
           level: 1,
-          name: /This product isn.t available/i,
+          name: /Este produto não está disponível/i,
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/It may have been removed, or the link may be incorrect/i),
+        screen.getByText(/Ele pode ter sido removido ou o link pode estar incorreto/i),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: 'Back to catalog' }),
+        screen.getByRole('link', { name: 'Voltar ao catálogo' }),
       ).toHaveAttribute('href', '/');
       expect(
-        screen.queryByRole('link', { name: /Continue to checkout/i }),
+        screen.queryByRole('link', { name: /Continuar para a finalização da compra/i }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole('button', { name: 'Try again' }),
+        screen.queryByRole('button', { name: 'Tentar novamente' }),
       ).not.toBeInTheDocument();
     },
   );
@@ -99,12 +99,12 @@ describe('ProductDetailPage', () => {
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(/We couldn.t load this product/i);
+    expect(alert).toHaveTextContent(/Não foi possível carregar este produto/i);
     expect(alert).toHaveTextContent(
-      'Unable to reach PixelMarket. Check your connection and try again.',
+      'Não foi possível acessar o PixelMarket. Verifique sua conexão e tente novamente.',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Creator UI Kit' }),

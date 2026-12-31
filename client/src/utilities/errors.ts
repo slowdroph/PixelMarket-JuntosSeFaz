@@ -10,8 +10,8 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 /**
- * Product and order detail endpoints return 400 for malformed IDs and 404 for
- * records that are missing or unavailable to the public.
+ * Os endpoints de detalhe de produto e de pedido retornam 400 para IDs
+ * malformados e 404 para registros ausentes ou indisponíveis ao público.
  */
 export function isUnavailableError(error: unknown): boolean {
   return (

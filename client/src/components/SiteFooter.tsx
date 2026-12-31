@@ -15,22 +15,23 @@ export function SiteFooter() {
               PixelMarket
             </p>
             <p className="mt-0.5 text-sm text-ink-soft">
-              Digital products for focused work.
+              Produtos digitais para um trabalho com foco.
             </p>
           </div>
         </div>
 
         <div className="flex flex-col gap-3 sm:items-end">
-          <nav aria-label="Footer" className="flex items-center gap-5">
+          <nav aria-label="Rodapé" className="flex items-center gap-5">
             <Link to="/#catalog" className={linkClasses}>
-              Catalog
+              Catálogo
             </Link>
             <Link to="/#how-it-works" className={linkClasses}>
-              How it works
+              Como funciona
             </Link>
           </nav>
           <p className="text-xs text-ink-soft">
-            © {new Date().getFullYear()} PixelMarket. All rights reserved.
+            © {new Date().getFullYear()} PixelMarket. Todos os direitos
+            reservados.
           </p>
         </div>
       </div>

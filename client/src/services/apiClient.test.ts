@@ -75,7 +75,7 @@ describe('apiClient', () => {
     expect(error.status).toBe(0);
     expect(error.code).toBe('NETWORK_ERROR');
     expect(error.message).toBe(
-      'Unable to reach PixelMarket. Check your connection and try again.',
+      'Não foi possível acessar o PixelMarket. Verifique sua conexão e tente novamente.',
     );
   });
 
@@ -92,6 +92,6 @@ describe('apiClient', () => {
 
     expect(error.status).toBe(200);
     expect(error.code).toBe('INVALID_RESPONSE');
-    expect(error.message).toContain('unexpected response');
+    expect(error.message).toContain('resposta inesperada');
   });
 });

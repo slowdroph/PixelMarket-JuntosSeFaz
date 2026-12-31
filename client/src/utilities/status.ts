@@ -19,55 +19,55 @@ export const PAYMENT_STATUS_PRESENTATION: Record<
   StatusPresentation
 > = {
   pending: {
-    label: 'Awaiting payment',
+    label: 'Aguardando pagamento',
     description:
-      'Your payment has been started and is waiting to be processed. It has not been approved yet.',
+      'Seu pagamento foi iniciado e está aguardando processamento. Ele ainda não foi aprovado.',
     tone: 'warning',
   },
   processing: {
-    label: 'Payment processing',
+    label: 'Pagamento em processamento',
     description:
-      'Your payment is being processed. Refresh this page to check for the latest status.',
+      'Seu pagamento está em processamento. Atualize esta página para verificar o status mais recente.',
     tone: 'info',
   },
   approved: {
-    label: 'Payment approved',
-    description: 'Your payment has been approved.',
+    label: 'Pagamento aprovado',
+    description: 'Seu pagamento foi aprovado.',
     tone: 'success',
   },
   rejected: {
-    label: 'Payment rejected',
+    label: 'Pagamento recusado',
     description:
-      'This payment attempt was rejected. No approved payment was recorded for it.',
+      'Esta tentativa de pagamento foi recusada. Nenhum pagamento aprovado foi registrado para ela.',
     tone: 'danger',
   },
   cancelled: {
-    label: 'Payment cancelled',
+    label: 'Pagamento cancelado',
     description:
-      'This payment attempt was cancelled and was not completed.',
+      'Esta tentativa de pagamento foi cancelada e não foi concluída.',
     tone: 'neutral',
   },
   failed: {
-    label: 'Payment failed',
+    label: 'Falha no pagamento',
     description:
-      'This payment attempt did not go through. No approved payment was recorded for it.',
+      'Esta tentativa de pagamento não foi concluída. Nenhum pagamento aprovado foi registrado para ela.',
     tone: 'danger',
   },
 };
 
 const SIMULATED_PAYMENT_STATUS_DESCRIPTIONS: Record<PaymentStatus, string> = {
   pending:
-    'This simulated payment is waiting to be processed. No real payment has been made.',
+    'Este pagamento simulado está aguardando processamento. Nenhum pagamento real foi efetuado.',
   processing:
-    'This simulated payment is being processed. No real money is moving.',
+    'Este pagamento simulado está em processamento. Nenhum dinheiro real está sendo movimentado.',
   approved:
-    'The simulated provider reports this payment has been approved in a test environment. This is not a real payment confirmation and no money was captured.',
+    'O provedor simulado informa que este pagamento foi aprovado em ambiente de testes. Esta não é uma confirmação de pagamento real e nenhum valor foi capturado.',
   rejected:
-    'This simulated payment was rejected. No real payment was captured.',
+    'Este pagamento simulado foi recusado. Nenhum pagamento real foi capturado.',
   cancelled:
-    'This simulated payment was cancelled and no real money moved.',
+    'Este pagamento simulado foi cancelado e nenhum dinheiro real foi movimentado.',
   failed:
-    'This simulated payment did not go through. No real payment was recorded.',
+    'Este pagamento simulado não foi concluído. Nenhum pagamento real foi registrado.',
 };
 
 export function isSimulatedPayment(payment: Payment): boolean {
@@ -98,16 +98,16 @@ export const ORDER_STATUS_PRESENTATION: Record<
   StatusPresentation
 > = {
   pending: {
-    label: 'Order received',
+    label: 'Pedido recebido',
     description:
-      'Your order is recorded with the total confirmed by PixelMarket.',
+      'Seu pedido está registrado com o total confirmado pelo PixelMarket.',
     tone: 'info',
   },
 };
 
 export const PAYMENT_NOT_STARTED_PRESENTATION: StatusPresentation = {
-  label: 'Not started',
+  label: 'Não iniciado',
   description:
-    'No payment has been started for this order yet. If you just placed the order, return to checkout to start a payment.',
+    'Nenhum pagamento foi iniciado para este pedido ainda. Se você acabou de fazer o pedido, volte à finalização da compra para iniciar um pagamento.',
   tone: 'neutral',
 };

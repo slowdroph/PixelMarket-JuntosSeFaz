@@ -1,6 +1,6 @@
 /**
- * Formats an integer amount in the smallest currency unit (cents).
- * The API always returns prices in cents.
+ * Formata um valor inteiro na menor unidade da moeda (centavos).
+ * A API sempre retorna os preços em centavos.
  */
 export function formatCurrency(
   amountInCents: number,
@@ -9,7 +9,7 @@ export function formatCurrency(
   const amount = amountInCents / 100;
 
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency,
     }).format(amount);

@@ -13,21 +13,21 @@ import {
 const STEPS = [
   {
     number: '01',
-    title: 'Choose a product',
+    title: 'Escolha um produto',
     description:
-      'Browse the collection and open any product to see exactly what you are getting.',
+      'Navegue pela coleção e abra qualquer produto para ver exatamente o que você está adquirindo.',
   },
   {
     number: '02',
-    title: 'Check out in a minute',
+    title: 'Finalize a compra em um minuto',
     description:
-      'Share your name and email. The server confirms the price and creates your order.',
+      'Informe seu nome e e-mail. O servidor confirma o preço e cria o seu pedido.',
   },
   {
     number: '03',
-    title: 'Track your payment',
+    title: 'Acompanhe o pagamento',
     description:
-      'A pending payment is started for your order, with a dedicated status page to follow its progress.',
+      'Um pagamento pendente é iniciado para o seu pedido, com uma página dedicada para acompanhar o andamento.',
   },
 ] as const;
 
@@ -69,26 +69,28 @@ export function StorefrontPage() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink-soft backdrop-blur-sm">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-              Curated digital goods
+              Produtos digitais selecionados
             </p>
 
             <h1 className="mt-6 max-w-3xl font-display text-5xl leading-[0.98] tracking-[-0.02em] text-ink text-balance sm:text-6xl lg:text-7xl">
-              Tools for the work <em className="italic text-accent">you love.</em>
+              Ferramentas para o trabalho{' '}
+              <em className="italic text-accent">que você ama.</em>
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-7 text-ink-soft sm:text-lg sm:leading-8">
-              Thoughtfully made templates, kits and assets for creators,
-              freelancers and independent teams. Pick what you need, check out
-              in seconds and follow your order in one place.
+              Modelos, kits e recursos cuidadosamente criados para
+              profissionais criativos, autônomos e equipes independentes.
+              Escolha o que precisa, finalize a compra em segundos e acompanhe
+              seu pedido em um só lugar.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-4">
               <Link to="/#catalog" className={PRIMARY_BUTTON_CLASSES}>
-                Explore the catalog
+                Explorar o catálogo
                 <ArrowDownIcon />
               </Link>
               <p className="text-sm text-ink-soft">
-                One-time purchase · No subscription
+                Pagamento único · Sem assinatura
               </p>
             </div>
           </div>
@@ -129,7 +131,7 @@ export function StorefrontPage() {
                   </div>
                   <div className="flex items-end justify-between gap-4 px-3 pb-2 pt-5">
                     <div className="min-w-0">
-                      <p className="eyebrow">Featured · {featuredProduct.category}</p>
+                      <p className="eyebrow">Destaque · {featuredProduct.category}</p>
                       <p className="mt-2 font-display text-2xl leading-tight tracking-[-0.01em] text-ink">
                         {featuredProduct.name}
                       </p>
@@ -156,17 +158,17 @@ export function StorefrontPage() {
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="eyebrow">The catalog</p>
+              <p className="eyebrow">O catálogo</p>
               <h2
                 id="catalog-heading"
                 className="mt-2 font-display text-4xl leading-[1.02] tracking-[-0.02em] text-ink sm:text-5xl"
               >
-                Find your next shortcut.
+                Encontre o seu próximo atalho.
               </h2>
             </div>
             {showCatalog && (
               <p className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-soft">
-                {products.length} {products.length === 1 ? 'product' : 'products'}
+                {products.length} {products.length === 1 ? 'produto' : 'produtos'}
               </p>
             )}
           </div>
@@ -177,10 +179,10 @@ export function StorefrontPage() {
             {!isLoading && error !== null && (
               <FeedbackPanel
                 tone="error"
-                title="We couldn't load the catalog."
+                title="Não foi possível carregar o catálogo."
                 message={getErrorMessage(
                   error,
-                  'Something went wrong while fetching products. Please try again.',
+                  'Algo deu errado ao buscar os produtos. Tente novamente.',
                 )}
                 action={
                   <button
@@ -188,7 +190,7 @@ export function StorefrontPage() {
                     onClick={reload}
                     className={SECONDARY_BUTTON_CLASSES}
                   >
-                    Try again
+                    Tentar novamente
                   </button>
                 }
               />
@@ -197,15 +199,15 @@ export function StorefrontPage() {
             {showCatalog && products.length === 0 && (
               <FeedbackPanel
                 tone="empty"
-                title="The shelves are being restocked."
-                message="There are no products available right now. Check back soon for new digital goods."
+                title="As prateleiras estão sendo reabastecidas."
+                message="Não há produtos disponíveis no momento. Volte em breve para conferir as novidades."
                 action={
                   <button
                     type="button"
                     onClick={reload}
                     className={SECONDARY_BUTTON_CLASSES}
                   >
-                    Refresh catalog
+                    Atualizar catálogo
                   </button>
                 }
               />
@@ -229,12 +231,12 @@ export function StorefrontPage() {
       >
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
           <div className="max-w-2xl">
-            <p className="eyebrow">How it works</p>
+            <p className="eyebrow">Como funciona</p>
             <h2
               id="how-it-works-heading"
               className="mt-2 font-display text-4xl leading-[1.02] tracking-[-0.02em] text-ink sm:text-5xl"
             >
-              From browsing to peace of mind.
+              Do primeiro clique à tranquilidade.
             </h2>
           </div>
 
