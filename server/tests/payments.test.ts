@@ -1,0 +1,345 @@
+import { Types } from 'mongoose';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+import { app } from '../src/app.js';
+import { PaymentModel } from '../src/modules/payments/payment.model.js';
+import {
+  transitionPaymentStatus,
+} from '../src/modules/payments/payment.service.js';
+import {
+  PAYMENT_STATUSES,
+  canTransitionPaymentStatus,
+  type PaymentStatus,
+} from '../src/modules/payments/payment.types.js';
+import {
+  errorResponseSchema,
+  orderResponseSchema,
+  parseBody,
+  paymentResponseSchema,
+} from './api-schemas.js';
+import { createTestProduct } from './helpers.js';
+
+type OrderBody = z.infer<typeof orderResponseSchema>['data'];
+type PaymentBody = z.infer<typeof paymentResponseSchema>['data'];
+
+async function createOrderForPayment(
+  price = 2500,
+  quantity = 2,
+): Promise<OrderBody> {
+  const product = await createTestProduct({ price, currency: 'USD' });
+  const response = await request(app)
+    .post('/api/orders')
+    .send({
+      customerName: 'Grace Hopper',
+      customerEmail: 'grace@example.com',
+      productId: product._id.toString(),
+      quantity,
+    })
+    .expect(201);
+
+  return parseBody(orderResponseSchema, response).data;
+}
+
+async function createPendingPayment(orderId: string): Promise<PaymentBody> {
+  const response = await request(app)
+    .post('/api/payments')
+    .send({ orderId })
+    .expect(201);
+
+  return parseBody(paymentResponseSchema, response).data;
+}
+
+describe('payment status transition rules', () => {
+  const expectedTransitions: Record<PaymentStatus, readonly PaymentStatus[]> = {
+    pending: ['processing', 'cancelled', 'failed'],
+    processing: ['approved', 'rejected', 'cancelled', 'failed'],
+    approved: [],
+    rejected: [],
+    cancelled: [],
+    failed: [],
+  };
+
+  it('allows only the documented state transitions', () => {
+    for (const from of PAYMENT_STATUSES) {
+      for (const to of PAYMENT_STATUSES) {
+        expect(canTransitionPaymentStatus(from, to)).toBe(
+          expectedTransitions[from].includes(to),
+        );
+      }
+    }
+
+    expect(canTransitionPaymentStatus('pending', 'processing')).toBe(true);
+    expect(canTransitionPaymentStatus('processing', 'approved')).toBe(true);
+    expect(canTransitionPaymentStatus('pending', 'approved')).toBe(false);
+    expect(canTransitionPaymentStatus('approved', 'cancelled')).toBe(false);
+    expect(canTransitionPaymentStatus('failed', 'processing')).toBe(false);
+  });
+});
+
+describe('POST /api/payments', () => {
+  it('creates a pending payment using the order amount and currency', async () => {
+    const order = await createOrderForPayment(3333, 3);
+
+    const response = await request(app)
+      .post('/api/payments')
+      .send({ orderId: order.id, provider: 'manual' })
+      .expect(201);
+    const payment = parseBody(paymentResponseSchema, response).data;
+
+    expect(payment).toMatchObject({
+      orderId: order.id,
+      provider: 'manual',
+      providerTransactionId: null,
+      amount: 9999,
+      currency: 'USD',
+      status: 'pending',
+    });
+
+    const getResponse = await request(app)
+      .get(`/api/payments/${payment.id}`)
+      .expect(200);
+    const fetched = parseBody(paymentResponseSchema, getResponse).data;
+
+    expect(fetched).toEqual(payment);
+  });
+
+  it('defaults the provider to manual', async () => {
+    const order = await createOrderForPayment();
+
+    const payment = await createPendingPayment(order.id);
+
+    expect(payment.provider).toBe('manual');
+    expect(payment.status).toBe('pending');
+  });
+
+  const forbiddenFields: ReadonlyArray<readonly [string, Record<string, unknown>]> =
+    [
+      ['status', { status: 'approved' }],
+      ['amount', { amount: 1 }],
+      ['currency', { currency: 'EUR' }],
+      ['providerTransactionId', { providerTransactionId: 'client-txn' }],
+    ];
+
+  it.each(forbiddenFields)(
+    'rejects a client-supplied %s field',
+    async (_field, extraFields) => {
+      const order = await createOrderForPayment();
+
+      const response = await request(app)
+        .post('/api/payments')
+        .send({ orderId: order.id, ...extraFields })
+        .expect(400);
+      const body = parseBody(errorResponseSchema, response);
+
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+      expect(await PaymentModel.countDocuments()).toBe(0);
+    },
+  );
+
+  it('rejects an unsupported provider', async () => {
+    const order = await createOrderForPayment();
+
+    const response = await request(app)
+      .post('/api/payments')
+      .send({ orderId: order.id, provider: 'stripe' })
+      .expect(400);
+    const body = parseBody(errorResponseSchema, response);
+
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(await PaymentModel.countDocuments()).toBe(0);
+  });
+
+  it('returns 400 for an invalid order identifier', async () => {
+    const response = await request(app)
+      .post('/api/payments')
+      .send({ orderId: 'not-an-object-id' })
+      .expect(400);
+    const body = parseBody(errorResponseSchema, response);
+
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details?.[0]?.path).toBe('body.orderId');
+  });
+
+  it('returns 404 when the order does not exist', async () => {
+    const response = await request(app)
+      .post('/api/payments')
+      .send({ orderId: new Types.ObjectId().toString() })
+      .expect(404);
+    const body = parseBody(errorResponseSchema, response);
+
+    expect(body.error.code).toBe('ORDER_NOT_FOUND');
+  });
+
+  it('rejects a duplicate active payment and enforces it with a unique index', async () => {
+    const order = await createOrderForPayment();
+    const payment = await createPendingPayment(order.id);
+
+    const duplicateResponse = await request(app)
+      .post('/api/payments')
+      .send({ orderId: order.id })
+      .expect(409);
+    const duplicateBody = parseBody(errorResponseSchema, duplicateResponse);
+
+    expect(duplicateBody.error.code).toBe('PAYMENT_ALREADY_EXISTS');
+    expect(await PaymentModel.countDocuments()).toBe(1);
+
+    await expect(
+      PaymentModel.create({
+        order: order.id,
+        provider: 'manual',
+        amount: order.totalAmount,
+        currency: order.currency,
+        status: 'pending',
+      }),
+    ).rejects.toMatchObject({ code: 11000 });
+
+    expect(payment.status).toBe('pending');
+  });
+
+  it('allows a new payment attempt after a payment reaches a terminal status', async () => {
+    const order = await createOrderForPayment();
+    const firstPayment = await createPendingPayment(order.id);
+    const failedPayment = await transitionPaymentStatus(firstPayment.id, 'failed');
+
+    expect(failedPayment.status).toBe('failed');
+
+    const secondResponse = await request(app)
+      .post('/api/payments')
+      .send({ orderId: order.id })
+      .expect(201);
+    const secondPayment = parseBody(paymentResponseSchema, secondResponse).data;
+
+    expect(secondPayment.id).not.toBe(firstPayment.id);
+    expect(secondPayment.status).toBe('pending');
+    expect(await PaymentModel.countDocuments()).toBe(2);
+  });
+});
+
+describe('public payment approval attempts', () => {
+  it('does not expose any public endpoint that can approve a payment', async () => {
+    const order = await createOrderForPayment();
+    const payment = await createPendingPayment(order.id);
+
+    const patchResponse = await request(app)
+      .patch(`/api/payments/${payment.id}`)
+      .send({ status: 'approved' })
+      .expect(404);
+    expect(parseBody(errorResponseSchema, patchResponse).error.code).toBe(
+      'ROUTE_NOT_FOUND',
+    );
+
+    const approveResponse = await request(app)
+      .post(`/api/payments/${payment.id}/approve`)
+      .send({})
+      .expect(404);
+    expect(parseBody(errorResponseSchema, approveResponse).error.code).toBe(
+      'ROUTE_NOT_FOUND',
+    );
+
+    const statusResponse = await request(app)
+      .put(`/api/payments/${payment.id}/status`)
+      .send({ status: 'approved' })
+      .expect(404);
+    expect(parseBody(errorResponseSchema, statusResponse).error.code).toBe(
+      'ROUTE_NOT_FOUND',
+    );
+
+    const getResponse = await request(app)
+      .get(`/api/payments/${payment.id}`)
+      .expect(200);
+    const persisted = parseBody(paymentResponseSchema, getResponse).data;
+
+    expect(persisted.status).toBe('pending');
+  });
+
+  it('rejects a direct approval request in the create payload', async () => {
+    const order = await createOrderForPayment();
+
+    const response = await request(app)
+      .post('/api/payments')
+      .send({ orderId: order.id, status: 'approved' })
+      .expect(400);
+    const body = parseBody(errorResponseSchema, response);
+
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(await PaymentModel.countDocuments()).toBe(0);
+  });
+});
+
+describe('trusted payment status transitions', () => {
+  it('supports pending -> processing -> approved and blocks terminal changes', async () => {
+    const order = await createOrderForPayment();
+    const payment = await createPendingPayment(order.id);
+
+    const processing = await transitionPaymentStatus(payment.id, 'processing', {
+      providerTransactionId: 'txn_trusted_001',
+    });
+
+    expect(processing.status).toBe('processing');
+    expect(processing.providerTransactionId).toBe('txn_trusted_001');
+
+    const approved = await transitionPaymentStatus(payment.id, 'approved');
+
+    expect(approved.status).toBe('approved');
+    expect(approved.providerTransactionId).toBe('txn_trusted_001');
+
+    await expect(
+      transitionPaymentStatus(payment.id, 'cancelled'),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'INVALID_PAYMENT_TRANSITION',
+    });
+    await expect(
+      transitionPaymentStatus(payment.id, 'processing'),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'INVALID_PAYMENT_TRANSITION',
+    });
+  });
+
+  it('does not allow skipping processing from pending to approved', async () => {
+    const order = await createOrderForPayment();
+    const payment = await createPendingPayment(order.id);
+
+    await expect(
+      transitionPaymentStatus(payment.id, 'approved'),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'INVALID_PAYMENT_TRANSITION',
+    });
+
+    const storedPayment = await PaymentModel.findById(payment.id).exec();
+    expect(storedPayment?.status).toBe('pending');
+  });
+
+  it('returns a not-found error for an unknown payment', async () => {
+    await expect(
+      transitionPaymentStatus(
+        new Types.ObjectId().toString(),
+        'processing',
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'PAYMENT_NOT_FOUND',
+    });
+  });
+});
+
+describe('GET /api/payments/:id', () => {
+  it('returns 400 for an invalid identifier and 404 for a missing payment', async () => {
+    const invalidResponse = await request(app)
+      .get('/api/payments/not-an-object-id')
+      .expect(400);
+    expect(parseBody(errorResponseSchema, invalidResponse).error.code).toBe(
+      'VALIDATION_ERROR',
+    );
+
+    const missingResponse = await request(app)
+      .get(`/api/payments/${new Types.ObjectId().toString()}`)
+      .expect(404);
+    expect(parseBody(errorResponseSchema, missingResponse).error.code).toBe(
+      'PAYMENT_NOT_FOUND',
+    );
+  });
+});
