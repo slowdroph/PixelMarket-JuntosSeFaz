@@ -5,8 +5,9 @@ import type { PaymentProvider } from './payment-provider.js';
 let configuredProvider: PaymentProvider | null = null;
 
 /**
- * Resolves and caches the server-configured provider. Selection happens from
- * server-only environment variables; request payloads can never choose it.
+ * Resolve e armazena em cache o provedor configurado no servidor. A seleção
+ * acontece a partir de variáveis de ambiente exclusivas do servidor; payloads
+ * de requisição nunca podem escolhê-lo.
  */
 export function getConfiguredPaymentProvider(): PaymentProvider {
   if (configuredProvider === null) {

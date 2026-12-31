@@ -268,7 +268,7 @@ describe('payment initiation with Juntos Se Faz adapter', () => {
     expect(appError.statusCode).toBe(502);
     expect(appError.code).toBe('PROVIDER_UNKNOWN_STATUS');
     expect(appError.message).toBe(
-      'The payment provider returned an unrecognized payment status.',
+      'O provedor de pagamento retornou um status de pagamento não reconhecido.',
     );
 
     const payments = await PaymentModel.find({ order: order._id }).exec();
@@ -329,13 +329,13 @@ describe('payment failure handling after internal creation', () => {
   const providerErrorCases: ReadonlyArray<
     readonly [string, number, RegExp]
   > = [
-    ['PROVIDER_AUTH_FAILED', 502, /credentials/i],
-    ['PROVIDER_REQUEST_REJECTED', 502, /rejected the payment request/i],
-    ['PROVIDER_RATE_LIMITED', 503, /too many requests/i],
-    ['PROVIDER_UNAVAILABLE', 503, /temporarily unavailable/i],
-    ['PROVIDER_TIMEOUT', 504, /did not respond in time/i],
-    ['PROVIDER_INVALID_RESPONSE', 502, /invalid response/i],
-    ['PROVIDER_UNKNOWN_STATUS', 502, /unrecognized payment status/i],
+    ['PROVIDER_AUTH_FAILED', 502, /credenciais/i],
+    ['PROVIDER_REQUEST_REJECTED', 502, /rejeitou a solicitação de pagamento/i],
+    ['PROVIDER_RATE_LIMITED', 503, /muitas requisições/i],
+    ['PROVIDER_UNAVAILABLE', 503, /temporariamente indisponível/i],
+    ['PROVIDER_TIMEOUT', 504, /não respondeu a tempo/i],
+    ['PROVIDER_INVALID_RESPONSE', 502, /resposta inválida/i],
+    ['PROVIDER_UNKNOWN_STATUS', 502, /status de pagamento não reconhecido/i],
   ];
 
   function createFailingProvider(
@@ -407,7 +407,7 @@ describe('payment failure handling after internal creation', () => {
     expect(appError.statusCode).toBe(502);
     expect(appError.code).toBe('PAYMENT_PROVIDER_FAILED');
     expect(appError.message).toBe(
-      'The payment provider could not start the payment. Please try again.',
+      'O provedor de pagamento não conseguiu iniciar o pagamento. Tente novamente.',
     );
     expect(appError.message).not.toContain(rawSecret);
 

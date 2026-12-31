@@ -13,9 +13,9 @@ async function initializeModel(model: InitializableModel): Promise<void> {
 }
 
 /**
- * Collections and indexes are created explicitly after the database connects.
- * Models disable automatic creation so importing them never touches a
- * disconnected database (for example during tests or before startup).
+ * Collections e índices são criados explicitamente depois que o banco de dados
+ * se conecta. Os models desativam a criação automática para que importá-los
+ * nunca acesse um banco desconectado (por exemplo, em testes ou antes da inicialização).
  */
 export async function initializeModels(): Promise<void> {
   await Promise.all([

@@ -49,7 +49,7 @@ const orderSchema = new Schema<Order>(
       max: 1000,
       validate: {
         validator: (value: number) => Number.isInteger(value),
-        message: 'quantity must be an integer',
+        message: 'quantity deve ser um número inteiro',
       },
     },
     unitPrice: {
@@ -58,7 +58,7 @@ const orderSchema = new Schema<Order>(
       min: 0,
       validate: {
         validator: (value: number) => Number.isInteger(value),
-        message: 'unitPrice must be an integer number of cents',
+        message: 'unitPrice deve ser um número inteiro de centavos',
       },
     },
     totalAmount: {
@@ -67,7 +67,7 @@ const orderSchema = new Schema<Order>(
       min: 0,
       validate: {
         validator: (value: number) => Number.isInteger(value),
-        message: 'totalAmount must be an integer number of cents',
+        message: 'totalAmount deve ser um número inteiro de centavos',
       },
     },
     currency: {
@@ -75,7 +75,7 @@ const orderSchema = new Schema<Order>(
       required: true,
       trim: true,
       uppercase: true,
-      match: [CURRENCY_PATTERN, 'currency must be a 3-letter ISO code'],
+      match: [CURRENCY_PATTERN, 'currency deve ser um código ISO de 3 letras'],
     },
     status: {
       type: String,

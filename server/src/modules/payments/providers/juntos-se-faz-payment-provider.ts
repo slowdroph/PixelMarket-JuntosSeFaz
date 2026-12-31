@@ -63,13 +63,15 @@ function providerError(
 }
 
 /**
- * Converts integer cents into the decimal monetary value expected by the
- * gateway without using floating-point arithmetic for the internal total.
- * The division happens only at this provider boundary.
+ * Converte centavos inteiros no valor monetário decimal esperado pelo
+ * gateway sem usar aritmética de ponto flutuante no total interno.
+ * A divisão acontece apenas nesta fronteira do provedor.
  */
 export function centsToGatewayAmount(cents: number): number {
   if (!Number.isSafeInteger(cents) || cents <= 0) {
-    throw new RangeError('Payment amount must be a positive integer in cents.');
+    throw new RangeError(
+      'O valor do pagamento deve ser um número inteiro positivo em centavos.',
+    );
   }
 
   const wholeUnits = Math.trunc(cents / 100);
@@ -95,7 +97,7 @@ export function mapJuntosStatusToPaymentStatus(status: string): PaymentStatus {
     default:
       throw providerError(
         'PROVIDER_UNKNOWN_STATUS',
-        'The payment provider returned an unrecognized payment status.',
+        'O provedor de pagamento retornou um status de pagamento não reconhecido.',
       );
   }
 }
@@ -104,21 +106,21 @@ function mapHttpStatusToProviderError(httpStatus: number): PaymentProviderError 
   if (AUTHORIZATION_ERROR_STATUSES.has(httpStatus)) {
     return providerError(
       'PROVIDER_AUTH_FAILED',
-      'The payment provider rejected the integration credentials.',
+      'O provedor de pagamento rejeitou as credenciais da integração.',
     );
   }
 
   if (REQUEST_ERROR_STATUSES.has(httpStatus)) {
     return providerError(
       'PROVIDER_REQUEST_REJECTED',
-      'The payment provider rejected the payment request.',
+      'O provedor de pagamento rejeitou a solicitação de pagamento.',
     );
   }
 
   if (httpStatus === 429) {
     return providerError(
       'PROVIDER_RATE_LIMITED',
-      'The payment provider rate limit was exceeded.',
+      'O limite de requisições do provedor de pagamento foi excedido.',
       { retryable: true },
     );
   }
@@ -126,14 +128,14 @@ function mapHttpStatusToProviderError(httpStatus: number): PaymentProviderError 
   if (httpStatus >= 500) {
     return providerError(
       'PROVIDER_UNAVAILABLE',
-      'The payment provider is temporarily unavailable.',
+      'O provedor de pagamento está temporariamente indisponível.',
       { retryable: true },
     );
   }
 
   return providerError(
     'PROVIDER_REQUEST_FAILED',
-    'The payment provider could not process the payment request.',
+    'O provedor de pagamento não conseguiu processar a solicitação de pagamento.',
   );
 }
 
@@ -149,14 +151,14 @@ export class JuntosSeFazPaymentProvider implements PaymentProvider {
     const token = options.apiToken.trim();
 
     if (token.length === 0) {
-      throw new Error('Juntos Se Faz API token is required.');
+      throw new Error('O token da API do Juntos Se Faz é obrigatório.');
     }
 
     const timeoutMs = options.timeoutMs ?? JUNTOS_SEFAZ_DEFAULT_TIMEOUT_MS;
 
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
       throw new RangeError(
-        'Juntos Se Faz request timeout must be a positive integer.',
+        'O tempo limite das requisições ao Juntos Se Faz deve ser um número inteiro positivo.',
       );
     }
 
@@ -185,16 +187,16 @@ export class JuntosSeFazPaymentProvider implements PaymentProvider {
             'Content-Type': 'application/json',
             Accept: 'application/json',
           },
-          // Only the documented payment fields are sent. Status is never sent
-          // and customer personal data is never forwarded to the gateway.
+          // Apenas os campos de pagamento documentados são enviados. O status
+          // nunca é enviado e os dados pessoais do cliente nunca são repassados ao gateway.
           body: JSON.stringify({
             amount,
             currency: input.currency,
             reference,
             method: 'pix',
           }),
-          // The documented gateway endpoint does not redirect. Never follow a
-          // redirect, since that could forward the Authorization header.
+          // O endpoint documentado do gateway não redireciona. Nunca siga um
+          // redirecionamento, pois isso poderia encaminhar o cabeçalho Authorization.
           redirect: 'error',
           signal: controller.signal,
         });
@@ -202,14 +204,14 @@ export class JuntosSeFazPaymentProvider implements PaymentProvider {
         if (controller.signal.aborted || isAbortError(error)) {
           throw providerError(
             'PROVIDER_TIMEOUT',
-            'The payment provider did not respond in time.',
+            'O provedor de pagamento não respondeu a tempo.',
             { retryable: true, cause: error },
           );
         }
 
         throw providerError(
           'PROVIDER_UNAVAILABLE',
-          'The payment provider could not be reached.',
+          'Não foi possível acessar o provedor de pagamento.',
           { retryable: true, cause: error },
         );
       }
@@ -226,14 +228,14 @@ export class JuntosSeFazPaymentProvider implements PaymentProvider {
         if (controller.signal.aborted || isAbortError(error)) {
           throw providerError(
             'PROVIDER_TIMEOUT',
-            'The payment provider did not respond in time.',
+            'O provedor de pagamento não respondeu a tempo.',
             { retryable: true, cause: error },
           );
         }
 
         throw providerError(
           'PROVIDER_INVALID_RESPONSE',
-          'The payment provider returned invalid JSON.',
+          'O provedor de pagamento retornou um JSON inválido.',
           { cause: error },
         );
       }
@@ -243,7 +245,7 @@ export class JuntosSeFazPaymentProvider implements PaymentProvider {
       if (!parsed.success) {
         throw providerError(
           'PROVIDER_INVALID_RESPONSE',
-          'The payment provider returned a malformed response.',
+          'O provedor de pagamento retornou uma resposta malformada.',
         );
       }
 
@@ -256,15 +258,15 @@ export class JuntosSeFazPaymentProvider implements PaymentProvider {
       ) {
         throw providerError(
           'PROVIDER_INVALID_RESPONSE',
-          'The payment provider response did not match the payment request.',
+          'A resposta do provedor de pagamento não correspondeu à solicitação de pagamento.',
         );
       }
 
       const status = mapJuntosStatusToPaymentStatus(data.status);
       const pixCode = data.pix_code ?? null;
-      // Staging PIX codes are simulated and cannot transfer money. Terminal
-      // results do not carry payment instructions, even when the sandbox
-      // echoes a pix_code alongside them.
+      // Os códigos PIX de staging são simulados e não podem transferir dinheiro.
+      // Resultados terminais não carregam instruções de pagamento, mesmo quando o sandbox
+      // devolve um pix_code junto com eles.
       const instructions: PaymentInstructions | null =
         pixCode === null || status !== 'pending'
           ? null

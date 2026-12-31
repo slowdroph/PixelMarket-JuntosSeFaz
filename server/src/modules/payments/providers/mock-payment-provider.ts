@@ -5,8 +5,8 @@ import type {
 } from './payment-provider.js';
 
 /**
- * Local development provider. It never contacts a gateway, never approves a
- * payment automatically and is always identifiable as mock in the result.
+ * Provedor local de desenvolvimento. Nunca contata um gateway, nunca aprova
+ * um pagamento automaticamente e é sempre identificável como mock no resultado.
  */
 export class MockPaymentProvider implements PaymentProvider {
   readonly name = 'mock' as const;

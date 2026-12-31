@@ -23,8 +23,8 @@ export const CONFIGURED_PAYMENT_PROVIDERS = [
 export type ConfiguredPaymentProviderName =
   (typeof CONFIGURED_PAYMENT_PROVIDERS)[number];
 
-// "manual" is kept as a legacy provider key for payments created before the
-// gateway integration. New payments always use the configured provider.
+// "manual" é mantido como chave legada de provedor para pagamentos criados antes
+// da integração com gateway. Novos pagamentos sempre usam o provedor configurado.
 export const PAYMENT_PROVIDERS = [
   'manual',
   ...CONFIGURED_PAYMENT_PROVIDERS,

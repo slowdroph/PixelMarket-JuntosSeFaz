@@ -21,7 +21,7 @@ export function createPaymentProvider(
 
   if (token === undefined || token.length === 0) {
     throw new Error(
-      'JUNTOS_SEFAZ_API_TOKEN is required when PAYMENT_PROVIDER is "juntos-se-faz".',
+      'JUNTOS_SEFAZ_API_TOKEN é obrigatório quando PAYMENT_PROVIDER é "juntos-se-faz".',
     );
   }
 

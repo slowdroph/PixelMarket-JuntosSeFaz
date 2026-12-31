@@ -33,7 +33,7 @@ describe('environment validation', () => {
         ...BASE_ENV,
         PAYMENT_PROVIDER: 'juntos-se-faz',
       }),
-    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN is required/);
+    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN é obrigatório/);
 
     expect(() =>
       parseEnv({
@@ -41,7 +41,7 @@ describe('environment validation', () => {
         PAYMENT_PROVIDER: 'juntos-se-faz',
         JUNTOS_SEFAZ_API_TOKEN: '   ',
       }),
-    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN is required/);
+    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN é obrigatório/);
   });
 
   it('rejects unsupported providers and invalid timeouts', () => {

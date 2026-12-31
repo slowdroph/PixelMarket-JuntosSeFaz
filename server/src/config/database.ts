@@ -4,7 +4,7 @@ const CONNECT_OPTIONS = {
   serverSelectionTimeoutMS: 5000,
 } as const;
 
-// Fail fast instead of buffering queries while the database is unavailable.
+// Falha rapidamente em vez de enfileirar consultas enquanto o banco está indisponível.
 mongoose.set('bufferCommands', false);
 
 export function isDatabaseConnected(): boolean {

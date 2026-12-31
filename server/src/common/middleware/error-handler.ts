@@ -9,11 +9,11 @@ interface ClientHttpError {
 const CLIENT_ERROR_DETAILS: Record<string, { code: string; message: string }> = {
   'entity.parse.failed': {
     code: 'INVALID_JSON',
-    message: 'Request body contains invalid JSON.',
+    message: 'O corpo da requisição contém JSON inválido.',
   },
   'entity.too.large': {
     code: 'PAYLOAD_TOO_LARGE',
-    message: 'Request body is too large.',
+    message: 'O corpo da requisição é muito grande.',
   },
 };
 
@@ -44,7 +44,7 @@ export const notFoundHandler: RequestHandler = (
     new AppError(
       404,
       'ROUTE_NOT_FOUND',
-      `Route ${request.method} ${request.path} was not found.`,
+      `A rota ${request.method} ${request.path} não foi encontrada.`,
     ),
   );
 };
@@ -76,18 +76,19 @@ export const errorHandler: ErrorRequestHandler = (
     response.status(clientHttpError.status).json({
       error: {
         code: knownError?.code ?? 'INVALID_REQUEST',
-        message: knownError?.message ?? 'Request could not be processed.',
+        message:
+          knownError?.message ?? 'Não foi possível processar a requisição.',
       },
     });
     return;
   }
 
-  // Log unexpected failures server-side without leaking internals to clients.
-  console.error('Unhandled API error:', error);
+  // Registra falhas inesperadas no servidor sem expor detalhes internos aos clientes.
+  console.error('Erro não tratado na API:', error);
   response.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',
-      message: 'An unexpected error occurred.',
+      message: 'Ocorreu um erro inesperado.',
     },
   });
 };

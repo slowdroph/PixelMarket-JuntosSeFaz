@@ -8,14 +8,15 @@ import type {
 export interface InitiatePaymentInput {
   readonly paymentId: string;
   readonly orderId: string;
-  /** Amount in integer cents. Adapters convert at the provider boundary. */
+  /** Valor em centavos inteiros. Os adaptadores convertem na fronteira do provedor. */
   readonly amount: number;
   readonly currency: string;
 }
 
 /**
- * Provider-agnostic result. Adapters must normalize gateway responses into
- * these fields and internal payment statuses before returning them.
+ * Resultado independente de provedor. Os adaptadores devem normalizar as
+ * respostas do gateway para estes campos e para os status internos de
+ * pagamento antes de retorná-los.
  */
 export interface ProviderPaymentResult {
   readonly providerTransactionId: string | null;
@@ -26,9 +27,9 @@ export interface ProviderPaymentResult {
 }
 
 /**
- * Contract for payment gateway adapters. Implementations own all
- * provider-specific transport and payload details; callers only see
- * normalized results or a PaymentProviderError.
+ * Contrato para adaptadores de gateway de pagamento. As implementações são
+ * responsáveis pelos detalhes de transporte e payload específicos do provedor;
+ * os chamadores veem apenas resultados normalizados ou um PaymentProviderError.
  */
 export interface PaymentProvider {
   readonly name: ConfiguredPaymentProviderName;

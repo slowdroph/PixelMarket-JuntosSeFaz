@@ -10,7 +10,7 @@ async function main(): Promise<void> {
   const result = await seedProducts();
 
   console.log(
-    `Product seed complete: ${result.inserted} inserted, ${result.skipped} already present (${result.total} total).`,
+    `Seed de produtos concluído: ${result.inserted} inseridos, ${result.skipped} já existentes (${result.total} no total).`,
   );
 }
 
@@ -18,9 +18,9 @@ try {
   await main();
 } catch (error: unknown) {
   const message =
-    error instanceof Error ? error.message : 'Unknown seed failure';
+    error instanceof Error ? error.message : 'Falha desconhecida no seed';
 
-  console.error(`Product seed failed: ${message}`);
+  console.error(`Falha no seed de produtos: ${message}`);
   process.exitCode = 1;
 } finally {
   await disconnectDatabase();

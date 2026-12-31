@@ -12,8 +12,8 @@ import {
 
 export const paymentsRouter = Router();
 
-// Payment status is never accepted from public requests; creation always
-// starts in "pending" and transitions happen only in trusted services.
+// O status do pagamento nunca é aceito em requisições públicas; a criação sempre
+// começa em "pending" e as transições acontecem apenas em serviços confiáveis.
 paymentsRouter.post('/', async (request, response) => {
   const input = parseWithSchema(createPaymentSchema, request.body, 'body');
   const payment = await createPayment(input);

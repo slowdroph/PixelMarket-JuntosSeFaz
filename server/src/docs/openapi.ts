@@ -28,14 +28,14 @@ function jsonRequest(
 
 const productExample = {
   id: '64b7f0c2a1b2c3d4e5f60718',
-  name: 'Creator UI Kit',
+  name: 'Kit de UI para Criadores',
   slug: 'creator-ui-kit',
   description:
-    'A complete Figma library with 120 ready-to-use components, design tokens and page templates.',
+    'Uma biblioteca completa para Figma com 120 componentes prontos para uso, tokens de design e templates de página para lançar uma marca de criador com acabamento profissional.',
   price: 4900,
   currency: 'USD',
   imageUrl: 'https://picsum.photos/seed/pixelmarket-creator-ui-kit/1200/800',
-  category: 'UI Kits & Templates',
+  category: 'Kits de UI e Templates',
   isActive: true,
   createdAt: '2026-01-01T12:00:00.000Z',
   updatedAt: '2026-01-01T12:00:00.000Z',
@@ -90,7 +90,7 @@ const idParameter = {
   name: 'id',
   in: 'path',
   required: true,
-  description: '24-character hexadecimal MongoDB ObjectId.',
+  description: 'ObjectId do MongoDB em formato hexadecimal com 24 caracteres.',
   schema: {
     type: 'string',
     pattern: '^[0-9a-fA-F]{24}$',
@@ -104,56 +104,70 @@ export const openApiDocument = {
     title: 'PixelMarket API',
     version: '0.1.0',
     description:
-      'REST API for the PixelMarket digital products storefront. Covers products, single-product orders and payment attempts initiated through a server-configured provider (local mock or the Juntos Se Faz staging gateway), including payment lookup by order for the order status page. Staging and mock payments are simulated and cannot transfer real money. No authentication is implemented yet, and there is no public endpoint for changing payment status.',
+      'API REST da loja de produtos digitais PixelMarket. Cobre produtos, pedidos de um único produto e tentativas de pagamento iniciadas por um provedor configurado no servidor (mock local ou gateway de staging da Juntos Se Faz), incluindo a consulta de pagamentos por pedido para a página de status. Pagamentos de staging e mock são simulados e não podem transferir dinheiro real. Não há autenticação implementada e não existe endpoint público para alterar o status de pagamento.',
   },
   servers: [
     {
       url: 'http://localhost:5000',
-      description: 'Local development server',
+      description: 'Servidor de desenvolvimento local',
     },
   ],
   tags: [
-    { name: 'Health', description: 'Application liveness and database readiness.' },
-    { name: 'Products', description: 'Active digital products available for purchase.' },
-    { name: 'Orders', description: 'Single-product orders with server-calculated totals.' },
+    {
+      name: 'Health',
+      description: 'Disponibilidade da aplicação e prontidão do banco de dados.',
+    },
+    {
+      name: 'Products',
+      description: 'Produtos digitais ativos disponíveis para compra.',
+    },
+    {
+      name: 'Orders',
+      description:
+        'Pedidos de um único produto com totais calculados pelo servidor.',
+    },
     {
       name: 'Payments',
       description:
-        'Payment attempts tied to orders. Public requests can start a payment through the server-configured provider and read persisted attempts; status changes are restricted to trusted backend services. Staging and mock payments are simulated.',
+        'Tentativas de pagamento vinculadas a pedidos. Requisições públicas podem iniciar um pagamento pelo provedor configurado no servidor e ler tentativas persistidas; alterações de status são restritas a serviços confiáveis do backend. Pagamentos de staging e mock são simulados.',
     },
-    { name: 'Documentation', description: 'OpenAPI document and interactive API reference.' },
+    {
+      name: 'Documentation',
+      description: 'Documento OpenAPI e referência interativa da API.',
+    },
   ],
   paths: {
     '/api/health': {
       get: {
         tags: ['Health'],
-        summary: 'Application liveness',
+        summary: 'Disponibilidade da aplicação',
         description:
-          'Confirms that the API process is running. This endpoint does not check MongoDB.',
+          'Confirma que o processo da API está em execução. Este endpoint não verifica o MongoDB.',
         operationId: 'getLiveness',
         responses: {
           '200': {
-            description: 'The API process is alive.',
+            description: 'O processo da API está ativo.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/HealthResponse' },
               },
             },
           },
-          '500': errorResponse('Unexpected server error.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/health/ready': {
       get: {
         tags: ['Health'],
-        summary: 'Database readiness',
+        summary: 'Prontidão do banco de dados',
         description:
-          'Checks the MongoDB connection with a ping. Returns 503 when the database is unavailable.',
+          'Verifica a conexão com o MongoDB por meio de um ping. Retorna 503 quando o banco de dados está indisponível.',
         operationId: 'getReadiness',
         responses: {
           '200': {
-            description: 'The API is connected to MongoDB and ready to serve requests.',
+            description:
+              'A API está conectada ao MongoDB e pronta para atender requisições.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ReadinessResponse' },
@@ -167,7 +181,8 @@ export const openApiDocument = {
             },
           },
           '503': {
-            description: 'The API process is alive, but MongoDB is not ready.',
+            description:
+              'O processo da API está ativo, mas o MongoDB não está pronto.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ReadinessResponse' },
@@ -186,13 +201,13 @@ export const openApiDocument = {
     '/api/products': {
       get: {
         tags: ['Products'],
-        summary: 'List active products',
+        summary: 'Listar produtos ativos',
         description:
-          'Returns active products only, ordered by newest first. Inactive products are never exposed.',
+          'Retorna apenas produtos ativos, ordenados do mais recente para o mais antigo. Produtos inativos nunca são expostos.',
         operationId: 'listProducts',
         responses: {
           '200': {
-            description: 'A list of active products.',
+            description: 'Uma lista de produtos ativos.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ProductListResponse' },
@@ -200,21 +215,21 @@ export const openApiDocument = {
               },
             },
           },
-          '500': errorResponse('Unexpected server error.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/products/{id}': {
       get: {
         tags: ['Products'],
-        summary: 'Get an active product',
+        summary: 'Obter um produto ativo',
         description:
-          'Returns one active product. Inactive and nonexistent products both return 404.',
+          'Retorna um produto ativo. Produtos inativos e inexistentes retornam 404.',
         operationId: 'getProductById',
         parameters: [{ $ref: '#/components/parameters/IdParameter' }],
         responses: {
           '200': {
-            description: 'The requested active product.',
+            description: 'O produto ativo solicitado.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ProductResponse' },
@@ -222,18 +237,20 @@ export const openApiDocument = {
               },
             },
           },
-          '400': errorResponse('The product identifier is not a valid ObjectId.'),
-          '404': errorResponse('Product not found or not active.'),
-          '500': errorResponse('Unexpected server error.'),
+          '400': errorResponse(
+            'O identificador do produto não é um ObjectId válido.',
+          ),
+          '404': errorResponse('Produto não encontrado ou inativo.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/orders': {
       post: {
         tags: ['Orders'],
-        summary: 'Create an order',
+        summary: 'Criar um pedido',
         description:
-          'Creates a pending order for exactly one active product. Unit price, total amount and currency are read from MongoDB and calculated on the server. Client-supplied financial or status fields are rejected.',
+          'Cria um pedido pendente para exatamente um produto ativo. Preço unitário, valor total e moeda são lidos do MongoDB e calculados no servidor. Campos financeiros ou de status enviados pelo cliente são rejeitados.',
         operationId: 'createOrder',
         requestBody: jsonRequest('#/components/schemas/CreateOrderRequest', {
           customerName: 'Ada Lovelace',
@@ -243,7 +260,7 @@ export const openApiDocument = {
         }),
         responses: {
           '201': {
-            description: 'The order was created with status pending.',
+            description: 'O pedido foi criado com o status pending.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/OrderResponse' },
@@ -252,25 +269,27 @@ export const openApiDocument = {
             },
           },
           '400': errorResponse(
-            'Validation failed, including invalid identifiers, customer data, quantity or unknown fields.',
+            'Falha na validação, incluindo identificadores inválidos, dados do cliente, quantidade ou campos desconhecidos.',
           ),
-          '404': errorResponse('Referenced product was not found.'),
-          '409': errorResponse('Referenced product exists but is inactive.'),
-          '500': errorResponse('Unexpected server error.'),
+          '404': errorResponse('O produto referenciado não foi encontrado.'),
+          '409': errorResponse(
+            'O produto referenciado existe, mas está inativo.',
+          ),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/orders/{id}': {
       get: {
         tags: ['Orders'],
-        summary: 'Get a public order status',
+        summary: 'Obter o status público de um pedido',
         description:
-          'Returns the public status view of one persisted order by its identifier. Customer name and email are intentionally omitted because this endpoint backs the public order status page.',
+          'Retorna a visão pública de status de um pedido persistido pelo seu identificador. Nome e e-mail do cliente são omitidos intencionalmente porque este endpoint alimenta a página pública de status do pedido.',
         operationId: 'getOrderById',
         parameters: [{ $ref: '#/components/parameters/IdParameter' }],
         responses: {
           '200': {
-            description: 'The public order status view.',
+            description: 'A visão pública de status do pedido.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/PublicOrderResponse' },
@@ -278,25 +297,28 @@ export const openApiDocument = {
               },
             },
           },
-          '400': errorResponse('The order identifier is not a valid ObjectId.'),
-          '404': errorResponse('Order not found.'),
-          '500': errorResponse('Unexpected server error.'),
+          '400': errorResponse(
+            'O identificador do pedido não é um ObjectId válido.',
+          ),
+          '404': errorResponse('Pedido não encontrado.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/payments': {
       get: {
         tags: ['Payments'],
-        summary: 'List payments for an order',
+        summary: 'Listar pagamentos de um pedido',
         description:
-          'Returns payment attempts for one order, newest first. Used by the public order status page to retrieve payment state. Returns an empty array when the order has no payments yet. Payment status cannot be changed through this endpoint.',
+          'Retorna as tentativas de pagamento de um pedido, da mais recente para a mais antiga. Usado pela página pública de status do pedido para obter o estado do pagamento. Retorna um array vazio quando o pedido ainda não tem pagamentos. O status do pagamento não pode ser alterado por este endpoint.',
         operationId: 'listPaymentsByOrder',
         parameters: [
           {
             name: 'orderId',
             in: 'query',
             required: true,
-            description: 'Order identifier whose payments should be returned.',
+            description:
+              'Identificador do pedido cujos pagamentos devem ser retornados.',
             schema: {
               type: 'string',
               pattern: '^[0-9a-fA-F]{24}$',
@@ -306,7 +328,8 @@ export const openApiDocument = {
         ],
         responses: {
           '200': {
-            description: 'Payment attempts for the order, newest first.',
+            description:
+              'Tentativas de pagamento do pedido, da mais recente para a mais antiga.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/PaymentListResponse' },
@@ -315,16 +338,16 @@ export const openApiDocument = {
             },
           },
           '400': errorResponse(
-            'The orderId query parameter is missing or is not a valid ObjectId.',
+            'O parâmetro de consulta orderId está ausente ou não é um ObjectId válido.',
           ),
-          '500': errorResponse('Unexpected server error.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
       post: {
         tags: ['Payments'],
-        summary: 'Start a payment for an order',
+        summary: 'Iniciar um pagamento para um pedido',
         description:
-          'Creates an internal payment record for an existing order and initiates it with the provider configured on the server (PAYMENT_PROVIDER: "mock" or "juntos-se-faz"). Amount and currency are copied from the order and the payment identifier is sent to the gateway as its reference. The provider transaction identifier, environment, simulation flag and, when pending, PIX instructions are persisted and returned. Staging and mock PIX codes are simulated and cannot transfer real money. Only one active (pending, processing or approved) payment may exist per order. No client-supplied status, provider, financial field or customer data is accepted. If the provider fails after the internal record is created, the payment is moved to the terminal "failed" state and a safe provider error is returned.',
+          'Cria um registro interno de pagamento para um pedido existente e o inicia com o provedor configurado no servidor (PAYMENT_PROVIDER: "mock" ou "juntos-se-faz"). Valor e moeda são copiados do pedido, e o identificador do pagamento é enviado ao gateway como referência. O identificador da transação no provedor, o ambiente, a indicação de simulação e, quando pendente, as instruções PIX são persistidos e retornados. Códigos PIX de staging e mock são simulados e não podem transferir dinheiro real. Pode existir apenas um pagamento ativo (pending, processing ou approved) por pedido. Nenhum status, provedor, campo financeiro ou dado do cliente enviado pelo cliente é aceito. Se o provedor falhar após a criação do registro interno, o pagamento passa ao estado terminal "failed" e um erro seguro do provedor é retornado.',
         operationId: 'createPayment',
         requestBody: jsonRequest('#/components/schemas/CreatePaymentRequest', {
           orderId: '64b7f0c2a1b2c3d4e5f60719',
@@ -332,7 +355,7 @@ export const openApiDocument = {
         responses: {
           '201': {
             description:
-              'The payment record was created and the configured provider result was persisted. The returned status reflects the normalized provider result (pending, processing, approved, rejected or failed).',
+              'O registro de pagamento foi criado e o resultado do provedor configurado foi persistido. O status retornado reflete o resultado normalizado do provedor (pending, processing, approved, rejected ou failed).',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/PaymentResponse' },
@@ -341,36 +364,36 @@ export const openApiDocument = {
             },
           },
           '400': errorResponse(
-            'Validation failed, including an invalid order identifier or unknown fields such as status, provider, amount or currency.',
+            'Falha na validação, incluindo identificador de pedido inválido ou campos desconhecidos como status, provider, amount ou currency.',
           ),
-          '404': errorResponse('Referenced order was not found.'),
+          '404': errorResponse('O pedido referenciado não foi encontrado.'),
           '409': errorResponse(
-            'The order is not eligible, an active payment already exists for this order, or the provider transaction is already recorded.',
+            'O pedido não é elegível, já existe um pagamento ativo para este pedido ou a transação do provedor já está registrada.',
           ),
           '502': errorResponse(
-            'The payment provider rejected the request, returned malformed data or reported an unknown status. The internal payment is marked failed when it was already created.',
+            'O provedor de pagamento rejeitou a solicitação, retornou dados malformados ou informou um status desconhecido. O pagamento interno é marcado como failed quando já havia sido criado.',
           ),
           '503': errorResponse(
-            'The payment provider is unavailable or rate limited. The internal payment is marked failed when it was already created.',
+            'O provedor de pagamento está indisponível ou com limite de requisições excedido. O pagamento interno é marcado como failed quando já havia sido criado.',
           ),
           '504': errorResponse(
-            'The payment provider timed out. The internal payment is marked failed when it was already created.',
+            'O provedor de pagamento excedeu o tempo limite. O pagamento interno é marcado como failed quando já havia sido criado.',
           ),
-          '500': errorResponse('Unexpected server error.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/payments/{id}': {
       get: {
         tags: ['Payments'],
-        summary: 'Get a payment',
+        summary: 'Obter um pagamento',
         description:
-          'Returns one persisted payment. Payment status cannot be changed through any public endpoint.',
+          'Retorna um pagamento persistido. O status do pagamento não pode ser alterado por nenhum endpoint público.',
         operationId: 'getPaymentById',
         parameters: [{ $ref: '#/components/parameters/IdParameter' }],
         responses: {
           '200': {
-            description: 'The requested payment.',
+            description: 'O pagamento solicitado.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/PaymentResponse' },
@@ -378,21 +401,23 @@ export const openApiDocument = {
               },
             },
           },
-          '400': errorResponse('The payment identifier is not a valid ObjectId.'),
-          '404': errorResponse('Payment not found.'),
-          '500': errorResponse('Unexpected server error.'),
+          '400': errorResponse(
+            'O identificador do pagamento não é um ObjectId válido.',
+          ),
+          '404': errorResponse('Pagamento não encontrado.'),
+          '500': errorResponse('Erro inesperado no servidor.'),
         },
       },
     },
     '/api/openapi.json': {
       get: {
         tags: ['Documentation'],
-        summary: 'OpenAPI document',
-        description: 'Returns this OpenAPI 3.0 document as JSON.',
+        summary: 'Documento OpenAPI',
+        description: 'Retorna este documento OpenAPI 3.0 em JSON.',
         operationId: 'getOpenApiDocument',
         responses: {
           '200': {
-            description: 'The OpenAPI document.',
+            description: 'O documento OpenAPI.',
             content: {
               'application/json': {
                 schema: { type: 'object' },
@@ -405,12 +430,13 @@ export const openApiDocument = {
     '/api/docs/': {
       get: {
         tags: ['Documentation'],
-        summary: 'Interactive Swagger UI',
-        description: 'Serves the Swagger UI for exploring and trying the API.',
+        summary: 'Swagger UI interativo',
+        description:
+          'Serve o Swagger UI para explorar e testar a API.',
         operationId: 'getApiDocs',
         responses: {
           '200': {
-            description: 'Swagger UI HTML page.',
+            description: 'Página HTML do Swagger UI.',
             content: {
               'text/html': {
                 schema: { type: 'string' },
@@ -454,7 +480,7 @@ export const openApiDocument = {
         properties: {
           path: {
             type: 'string',
-            description: 'Dot-separated path to the invalid field.',
+            description: 'Caminho separado por pontos até o campo inválido.',
             example: 'body.customerEmail',
           },
           message: { type: 'string' },
@@ -472,7 +498,7 @@ export const openApiDocument = {
             properties: {
               code: {
                 type: 'string',
-                description: 'Stable machine-readable error code.',
+                description: 'Código de erro estável e legível por máquina.',
                 example: 'VALIDATION_ERROR',
               },
               message: { type: 'string' },
@@ -508,13 +534,13 @@ export const openApiDocument = {
           price: {
             type: 'integer',
             minimum: 0,
-            description: 'Price in the smallest currency unit (cents).',
+            description: 'Preço na menor unidade da moeda (centavos).',
             example: 4900,
           },
           currency: {
             type: 'string',
             pattern: '^[A-Z]{3}$',
-            description: 'Three-letter ISO 4217 currency code.',
+            description: 'Código de moeda ISO 4217 com três letras.',
             example: 'USD',
           },
           imageUrl: { type: 'string', maxLength: 2048 },
@@ -548,7 +574,7 @@ export const openApiDocument = {
         additionalProperties: false,
         required: ['customerName', 'customerEmail', 'productId', 'quantity'],
         description:
-          'Only these fields are accepted. Prices, totals, currency and status are never read from the request.',
+          'Apenas estes campos são aceitos. Preços, totais, moeda e status nunca são lidos da requisição.',
         properties: {
           customerName: {
             type: 'string',
@@ -600,12 +626,13 @@ export const openApiDocument = {
           unitPrice: {
             type: 'integer',
             minimum: 0,
-            description: 'Product price in cents, captured when the order is created.',
+            description:
+              'Preço do produto em centavos, capturado quando o pedido é criado.',
           },
           totalAmount: {
             type: 'integer',
             minimum: 0,
-            description: 'unitPrice multiplied by quantity, in cents.',
+            description: 'unitPrice multiplicado por quantity, em centavos.',
           },
           currency: { type: 'string', pattern: '^[A-Z]{3}$' },
           status: { type: 'string', enum: ['pending'] },
@@ -625,7 +652,7 @@ export const openApiDocument = {
         type: 'object',
         additionalProperties: false,
         description:
-          'Public order status view. Customer contact fields are intentionally excluded.',
+          'Visão pública de status do pedido. Os campos de contato do cliente são excluídos intencionalmente.',
         required: [
           'id',
           'productId',
@@ -645,12 +672,12 @@ export const openApiDocument = {
             type: 'integer',
             minimum: 0,
             description:
-              'Product price in cents, captured when the order is created.',
+              'Preço do produto em centavos, capturado quando o pedido é criado.',
           },
           totalAmount: {
             type: 'integer',
             minimum: 0,
-            description: 'unitPrice multiplied by quantity, in cents.',
+            description: 'unitPrice multiplicado por quantity, em centavos.',
           },
           currency: { type: 'string', pattern: '^[A-Z]{3}$' },
           status: { type: 'string', enum: ['pending'] },
@@ -671,7 +698,7 @@ export const openApiDocument = {
         additionalProperties: false,
         required: ['orderId'],
         description:
-          'Only orderId is accepted. The provider is selected on the server through PAYMENT_PROVIDER, and amount, currency, reference and status come from trusted server data.',
+          'Apenas orderId é aceito. O provedor é selecionado no servidor por meio de PAYMENT_PROVIDER, e valor, moeda, referência e status vêm de dados confiáveis do servidor.',
         properties: {
           orderId: {
             type: 'string',
@@ -684,19 +711,19 @@ export const openApiDocument = {
         type: 'object',
         additionalProperties: false,
         description:
-          'Normalized payment instructions returned by the provider. In the staging and mock environments the PIX code is simulated and cannot transfer real money.',
+          'Instruções de pagamento normalizadas retornadas pelo provedor. Nos ambientes de staging e mock, o código PIX é simulado e não pode transferir dinheiro real.',
         required: ['method', 'code', 'payable'],
         properties: {
           method: { type: 'string', enum: ['pix'] },
           code: {
             type: 'string',
             description:
-              'PIX code returned by the provider. Staging and mock codes are simulated and not payable.',
+              'Código PIX retornado pelo provedor. Códigos de staging e mock são simulados e não pagáveis.',
           },
           payable: {
             type: 'boolean',
             description:
-              'Whether the instructions can be used to transfer real money. Always false for staging and mock providers.',
+              'Indica se as instruções podem ser usadas para transferir dinheiro real. Sempre false para os provedores staging e mock.',
           },
         },
       },
@@ -724,36 +751,37 @@ export const openApiDocument = {
             type: 'string',
             enum: ['manual', 'mock', 'juntos-se-faz'],
             description:
-              '"mock" is the local provider, "juntos-se-faz" is the staging gateway adapter and "manual" identifies legacy records created before gateway integration.',
+              '"mock" é o provedor local, "juntos-se-faz" é o adaptador do gateway de staging e "manual" identifica registros legados criados antes da integração com o gateway.',
           },
           providerTransactionId: {
             type: 'string',
             nullable: true,
             description:
-              'Transaction identifier assigned by the payment provider. Null when none was persisted.',
+              'Identificador da transação atribuído pelo provedor de pagamento. Null quando nenhum foi persistido.',
           },
           providerEnvironment: {
             type: 'string',
             enum: ['staging', 'mock'],
             nullable: true,
             description:
-              'Environment reported by the provider. Null for legacy manual records or when provider initiation failed before a result was stored.',
+              'Ambiente informado pelo provedor. Null para registros manuais legados ou quando o início no provedor falhou antes de um resultado ser armazenado.',
           },
           simulated: {
             type: 'boolean',
             description:
-              'True when the provider reported a simulated payment (staging or mock).',
+              'True quando o provedor informou um pagamento simulado (staging ou mock).',
           },
           instructions: {
             allOf: [{ $ref: '#/components/schemas/PaymentInstructions' }],
             nullable: true,
             description:
-              'PIX instructions for pending payments, or null when unavailable, not applicable or for terminal results.',
+              'Instruções PIX para pagamentos pendentes, ou null quando indisponíveis, não aplicáveis ou em resultados terminais.',
           },
           amount: {
             type: 'integer',
             minimum: 0,
-            description: 'Payment amount in cents, copied from the order total.',
+            description:
+              'Valor do pagamento em centavos, copiado do total do pedido.',
           },
           currency: { type: 'string', pattern: '^[A-Z]{3}$' },
           status: {

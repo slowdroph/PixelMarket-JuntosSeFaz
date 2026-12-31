@@ -9,7 +9,7 @@ async function startServer(): Promise<void> {
 
   const server = app.listen(env.PORT, () => {
     console.log(
-      `PixelMarket API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`,
+      `API do PixelMarket ouvindo em http://localhost:${env.PORT} (${env.NODE_ENV})`,
     );
   });
 
@@ -21,12 +21,12 @@ async function startServer(): Promise<void> {
     }
 
     shuttingDown = true;
-    console.log(`Received ${signal}; shutting down PixelMarket API.`);
+    console.log(`Sinal ${signal} recebido; encerrando a API do PixelMarket.`);
 
     server.close(() => {
       void disconnectDatabase()
         .catch((error: unknown) => {
-          console.error('Failed to disconnect from MongoDB:', error);
+          console.error('Falha ao desconectar do MongoDB:', error);
         })
         .finally(() => {
           process.exit(0);
@@ -40,8 +40,8 @@ async function startServer(): Promise<void> {
 
 startServer().catch((error: unknown) => {
   const message =
-    error instanceof Error ? error.message : 'Unknown startup error';
+    error instanceof Error ? error.message : 'Erro de inicialização desconhecido';
 
-  console.error(`Failed to start PixelMarket API: ${message}`);
+  console.error(`Falha ao iniciar a API do PixelMarket: ${message}`);
   process.exit(1);
 });

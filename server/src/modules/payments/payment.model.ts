@@ -88,7 +88,7 @@ const paymentSchema = new Schema<Payment>(
       min: 0,
       validate: {
         validator: (value: number) => Number.isInteger(value),
-        message: 'amount must be an integer number of cents',
+        message: 'amount deve ser um número inteiro de centavos',
       },
     },
     currency: {
@@ -96,7 +96,7 @@ const paymentSchema = new Schema<Payment>(
       required: true,
       trim: true,
       uppercase: true,
-      match: [CURRENCY_PATTERN, 'currency must be a 3-letter ISO code'],
+      match: [CURRENCY_PATTERN, 'currency deve ser um código ISO de 3 letras'],
     },
     status: {
       type: String,
@@ -114,7 +114,7 @@ const paymentSchema = new Schema<Payment>(
   },
 );
 
-// At most one non-terminal/approved payment may exist for an order.
+// Pode existir no máximo um pagamento não terminal/aprovado por pedido.
 paymentSchema.index(
   { order: 1 },
   {
@@ -126,7 +126,7 @@ paymentSchema.index(
   },
 );
 
-// A provider transaction may only be attached to one payment.
+// Uma transação do provedor só pode ser vinculada a um pagamento.
 paymentSchema.index(
   { provider: 1, providerTransactionId: 1 },
   {

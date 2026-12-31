@@ -6,20 +6,20 @@ export const createOrderSchema = z
     customerName: z
       .string()
       .trim()
-      .min(2, 'Customer name must be at least 2 characters long.')
-      .max(120, 'Customer name must be at most 120 characters long.'),
+      .min(2, 'O nome do cliente deve ter pelo menos 2 caracteres.')
+      .max(120, 'O nome do cliente deve ter no máximo 120 caracteres.'),
     customerEmail: z
       .string()
       .trim()
       .toLowerCase()
-      .max(254, 'Customer email must be at most 254 characters long.')
-      .pipe(z.email({ error: 'Invalid email address.' })),
+      .max(254, 'O e-mail do cliente deve ter no máximo 254 caracteres.')
+      .pipe(z.email({ error: 'Endereço de e-mail inválido.' })),
     productId: objectIdSchema,
     quantity: z
-      .number({ error: 'Quantity must be a number.' })
-      .int({ error: 'Quantity must be an integer.' })
-      .min(1, 'Quantity must be at least 1.')
-      .max(1000, 'Quantity must be at most 1000.'),
+      .number({ error: 'A quantidade deve ser um número.' })
+      .int({ error: 'A quantidade deve ser um número inteiro.' })
+      .min(1, 'A quantidade deve ser pelo menos 1.')
+      .max(1000, 'A quantidade deve ser no máximo 1000.'),
   })
   .strict();
 

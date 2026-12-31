@@ -41,7 +41,7 @@ const productSchema = new Schema<Product>(
       min: 0,
       validate: {
         validator: (value: number) => Number.isInteger(value),
-        message: 'price must be an integer number of cents',
+        message: 'price deve ser um número inteiro de centavos',
       },
     },
     currency: {
@@ -49,7 +49,7 @@ const productSchema = new Schema<Product>(
       required: true,
       trim: true,
       uppercase: true,
-      match: [CURRENCY_PATTERN, 'currency must be a 3-letter ISO code'],
+      match: [CURRENCY_PATTERN, 'currency deve ser um código ISO de 3 letras'],
     },
     imageUrl: {
       type: String,

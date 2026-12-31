@@ -18,8 +18,8 @@ app.disable('x-powered-by');
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow same-origin/tool requests without an Origin header and the
-      // configured browser storefront origin only.
+      // Permite requisições de mesma origem/ferramentas sem cabeçalho Origin
+      // e apenas a origem configurada da loja no navegador.
       callback(null, origin === undefined || origin === env.CORS_ORIGIN);
     },
     methods: ['GET', 'POST', 'OPTIONS'],
@@ -36,7 +36,7 @@ app.use(
   '/api/docs',
   swaggerUi.serve,
   swaggerUi.setup(openApiDocument, {
-    customSiteTitle: 'PixelMarket API Docs',
+    customSiteTitle: 'Documentação da API do PixelMarket',
   }),
 );
 

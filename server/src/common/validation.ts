@@ -6,7 +6,7 @@ export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
 export const objectIdSchema = z
   .string()
-  .regex(OBJECT_ID_PATTERN, 'Invalid identifier.');
+  .regex(OBJECT_ID_PATTERN, 'Identificador inválido.');
 
 export const idParamsSchema = z.object({
   id: objectIdSchema,
@@ -25,7 +25,7 @@ export function parseWithSchema<T>(
       message: issue.message,
     }));
 
-    throw new AppError(400, 'VALIDATION_ERROR', 'Request validation failed.', {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Falha na validação da requisição.', {
       details,
     });
   }

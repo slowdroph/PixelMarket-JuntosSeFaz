@@ -14,73 +14,73 @@ type SeedProduct = Pick<
 
 export const INITIAL_PRODUCTS: readonly SeedProduct[] = [
   {
-    name: 'Creator UI Kit',
+    name: 'Kit de UI para Criadores',
     slug: 'creator-ui-kit',
     description:
-      'A complete Figma library with 120 ready-to-use components, design tokens and page templates for launching a polished creator brand.',
+      'Uma biblioteca completa para Figma com 120 componentes prontos para uso, tokens de design e templates de página para lançar uma marca de criador com acabamento profissional.',
     price: 4900,
     currency: 'USD',
     imageUrl: 'https://picsum.photos/seed/pixelmarket-creator-ui-kit/1200/800',
-    category: 'UI Kits & Templates',
+    category: 'Kits de UI e Templates',
     isActive: true,
   },
   {
-    name: 'Notion Finance Tracker',
+    name: 'Controle Financeiro no Notion',
     slug: 'notion-finance-tracker',
     description:
-      'A personal budgeting dashboard for Notion with monthly cash-flow views, savings goals and automatic category rollups.',
+      'Um painel pessoal de orçamento para o Notion com visões mensais de fluxo de caixa, metas de economia e agrupamento automático por categoria.',
     price: 1900,
     currency: 'USD',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-notion-finance-tracker/1200/800',
-    category: 'Notion Templates',
+    category: 'Templates para Notion',
     isActive: true,
   },
   {
-    name: 'Lightroom Preset Collection',
+    name: 'Coleção de Presets para Lightroom',
     slug: 'lightroom-preset-collection',
     description:
-      'Twenty-four reusable color presets for desktop and mobile Lightroom, crafted for portraits, travel and product photography.',
+      'Vinte e quatro presets de cor reutilizáveis para o Lightroom em desktop e celular, criados para retratos, viagens e fotografia de produtos.',
     price: 2900,
     currency: 'USD',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-lightroom-preset-collection/1200/800',
-    category: 'Photography',
+    category: 'Fotografia',
     isActive: true,
   },
   {
-    name: 'Focus Soundscape Pack',
+    name: 'Pacote de Paisagens Sonoras para Foco',
     slug: 'focus-soundscape-pack',
     description:
-      'High-quality looping ambient tracks and noise textures designed to help remote teams and students stay in deep work.',
+      'Faixas ambientes em loop de alta qualidade e texturas de ruído criadas para ajudar equipes remotas e estudantes a manter o foco no trabalho profundo.',
     price: 1500,
     currency: 'USD',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-focus-soundscape-pack/1200/800',
-    category: 'Audio',
+    category: 'Áudio',
     isActive: true,
   },
   {
-    name: 'Launch Checklist for Solo Founders',
+    name: 'Checklist de Lançamento para Fundadores Solo',
     slug: 'launch-checklist-for-solo-founders',
     description:
-      'A practical 60-point launch checklist covering positioning, pricing, analytics and pre-launch validation for independent makers.',
+      'Um checklist prático de 60 pontos para lançamento, cobrindo posicionamento, precificação, análises e validação pré-lançamento para criadores independentes.',
     price: 900,
     currency: 'USD',
     imageUrl:
       'https://picsum.photos/seed/pixelmarket-launch-checklist/1200/800',
-    category: 'Business Toolkit',
+    category: 'Kit de Ferramentas para Negócios',
     isActive: true,
   },
   {
-    name: 'Pixel Icon Set',
+    name: 'Conjunto de ícones Pixel',
     slug: 'pixel-icon-set',
     description:
-      'A crisp set of 240 interface icons in SVG and PNG formats, delivered in outline and solid styles for product teams.',
+      'Um conjunto nítido de 240 ícones de interface em SVG e PNG, entregues nos estilos contorno e preenchido para equipes de produto.',
     price: 3900,
     currency: 'USD',
     imageUrl: 'https://picsum.photos/seed/pixelmarket-pixel-icon-set/1200/800',
-    category: 'Design Assets',
+    category: 'Recursos de Design',
     isActive: true,
   },
 ];

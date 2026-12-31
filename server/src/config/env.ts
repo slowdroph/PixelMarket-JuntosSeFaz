@@ -18,13 +18,13 @@ const envSchema = z
       .string()
       .regex(
         /^mongodb(\+srv)?:\/\/\S+$/,
-        'Must be a MongoDB connection string starting with mongodb:// or mongodb+srv://',
+        'Deve ser uma string de conexão do MongoDB começando com mongodb:// ou mongodb+srv://',
       ),
     CORS_ORIGIN: z
       .string()
       .trim()
       .default('http://localhost:5173')
-      .pipe(z.url({ error: 'Must be a valid URL.' }))
+      .pipe(z.url({ error: 'Deve ser uma URL válida.' }))
       .transform((value) => value.replace(/\/+$/, '')),
     PAYMENT_PROVIDER: z.enum(CONFIGURED_PAYMENT_PROVIDERS).default('mock'),
     JUNTOS_SEFAZ_API_TOKEN: z
@@ -48,7 +48,7 @@ const envSchema = z
         code: 'custom',
         path: ['JUNTOS_SEFAZ_API_TOKEN'],
         message:
-          'JUNTOS_SEFAZ_API_TOKEN is required when PAYMENT_PROVIDER is "juntos-se-faz".',
+          'JUNTOS_SEFAZ_API_TOKEN é obrigatório quando PAYMENT_PROVIDER é "juntos-se-faz".',
       });
     }
   });
@@ -63,7 +63,7 @@ export function parseEnv(input: NodeJS.ProcessEnv): Env {
       .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
       .join('; ');
 
-    throw new Error(`Invalid environment variables: ${details}`);
+    throw new Error(`Variáveis de ambiente inválidas: ${details}`);
   }
 
   return parsedEnv.data;

@@ -516,7 +516,7 @@ describe('JuntosSeFazPaymentProvider', () => {
         new JuntosSeFazPaymentProvider({
           apiToken: '   ',
         }),
-    ).toThrow(/token is required/i);
+    ).toThrow(/token da API do Juntos Se Faz é obrigatório/i);
 
     expect(
       () =>

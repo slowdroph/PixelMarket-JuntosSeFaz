@@ -84,33 +84,34 @@ const PROVIDER_ERROR_RESPONSES: Record<
 > = {
   PROVIDER_AUTH_FAILED: {
     statusCode: 502,
-    message: 'The payment provider rejected the integration credentials.',
+    message: 'O provedor de pagamento rejeitou as credenciais da integração.',
   },
   PROVIDER_REQUEST_REJECTED: {
     statusCode: 502,
-    message: 'The payment provider rejected the payment request.',
+    message: 'O provedor de pagamento rejeitou a solicitação de pagamento.',
   },
   PROVIDER_RATE_LIMITED: {
     statusCode: 503,
     message:
-      'The payment provider is receiving too many requests. Please try again shortly.',
+      'O provedor de pagamento está recebendo muitas requisições. Tente novamente em instantes.',
   },
   PROVIDER_UNAVAILABLE: {
     statusCode: 503,
     message:
-      'The payment provider is temporarily unavailable. Please try again shortly.',
+      'O provedor de pagamento está temporariamente indisponível. Tente novamente em instantes.',
   },
   PROVIDER_TIMEOUT: {
     statusCode: 504,
-    message: 'The payment provider did not respond in time. Please try again.',
+    message: 'O provedor de pagamento não respondeu a tempo. Tente novamente.',
   },
   PROVIDER_INVALID_RESPONSE: {
     statusCode: 502,
-    message: 'The payment provider returned an invalid response.',
+    message: 'O provedor de pagamento retornou uma resposta inválida.',
   },
   PROVIDER_UNKNOWN_STATUS: {
     statusCode: 502,
-    message: 'The payment provider returned an unrecognized payment status.',
+    message:
+      'O provedor de pagamento retornou um status de pagamento não reconhecido.',
   },
 };
 
@@ -138,7 +139,7 @@ function parseProviderResult(
     throw providerResultError(
       provider,
       'PROVIDER_UNKNOWN_STATUS',
-      'The payment provider returned an unrecognized payment status.',
+      'O provedor de pagamento retornou um status de pagamento não reconhecido.',
     );
   }
 
@@ -148,7 +149,7 @@ function parseProviderResult(
     throw providerResultError(
       provider,
       'PROVIDER_INVALID_RESPONSE',
-      'The payment provider returned malformed payment data.',
+      'O provedor de pagamento retornou dados de pagamento malformados.',
     );
   }
 
@@ -159,8 +160,8 @@ function parseProviderResult(
     status: data.status,
     providerEnvironment: data.providerEnvironment,
     simulated: data.simulated,
-    // Only pending payments keep instructions, and staging/mock instructions
-    // are never payable.
+    // Apenas pagamentos pendentes mantêm instruções, e instruções de staging/mock
+    // nunca são pagáveis.
     instructions:
       data.status === 'pending' && data.instructions !== null
         ? {
@@ -186,7 +187,7 @@ function toProviderAppError(error: unknown): AppError {
   return new AppError(
     502,
     'PAYMENT_PROVIDER_FAILED',
-    'The payment provider could not start the payment. Please try again.',
+    'O provedor de pagamento não conseguiu iniciar o pagamento. Tente novamente.',
     { cause: error },
   );
 }
@@ -236,7 +237,7 @@ function assertOrderEligibleForPayment(order: {
     throw new AppError(
       409,
       'ORDER_NOT_ELIGIBLE',
-      'Order is not eligible for payment.',
+      'O pedido não está elegível para pagamento.',
     );
   }
 }
@@ -247,12 +248,12 @@ async function markPaymentFailedAfterProviderError(
   try {
     await transitionPaymentStatus(paymentId, 'failed');
   } catch (transitionError: unknown) {
-    // The payment may already be terminal because of a concurrent update.
-    // Keep the original provider error as the API response.
+    // O pagamento pode já estar em estado terminal por causa de uma atualização concorrente.
+    // Mantém o erro original do provedor como resposta da API.
     const reason =
-      transitionError instanceof Error ? transitionError.name : 'unknown';
+      transitionError instanceof Error ? transitionError.name : 'desconhecido';
     console.error(
-      `Could not mark payment ${paymentId} as failed after a provider error (${reason}).`,
+      `Não foi possível marcar o pagamento ${paymentId} como failed após um erro do provedor (${reason}).`,
     );
   }
 }
@@ -289,8 +290,8 @@ async function persistProviderResult(
       ? { $set: updateSet, $unset: updateUnset }
       : { $set: updateSet };
 
-  // Provider data is attached while the freshly created payment is still
-  // pending. Status changes afterwards only go through transitionPaymentStatus.
+  // Os dados do provedor são anexados enquanto o pagamento recém-criado ainda
+  // está pendente. Alterações de status depois disso passam apenas por transitionPaymentStatus.
   const updated = await PaymentModel.findOneAndUpdate(
     { _id: paymentId, status: 'pending' },
     update,
@@ -301,7 +302,7 @@ async function persistProviderResult(
     throw new AppError(
       409,
       'PAYMENT_STATE_CHANGED',
-      'Payment status changed before the provider result could be stored.',
+      'O status do pagamento mudou antes que o resultado do provedor pudesse ser armazenado.',
     );
   }
 
@@ -315,7 +316,7 @@ export async function createPayment(
   const order = await OrderModel.findById(input.orderId).exec();
 
   if (order === null) {
-    throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pedido não encontrado.');
   }
 
   assertOrderEligibleForPayment(order);
@@ -329,15 +330,15 @@ export async function createPayment(
     throw new AppError(
       409,
       'PAYMENT_ALREADY_EXISTS',
-      'An active payment already exists for this order.',
+      'Já existe um pagamento ativo para este pedido.',
     );
   }
 
   let payment: PaymentDocument;
 
   try {
-    // Amount, currency, provider and initial status are derived from trusted
-    // data only. The client only chooses the order.
+    // Valor, moeda, provedor e status inicial são derivados apenas de dados
+    // confiáveis. O cliente só escolhe o pedido.
     payment = await PaymentModel.create({
       order: order._id,
       provider: provider.name,
@@ -350,7 +351,7 @@ export async function createPayment(
       throw new AppError(
         409,
         'PAYMENT_ALREADY_EXISTS',
-        'An active payment already exists for this order.',
+        'Já existe um pagamento ativo para este pedido.',
         { cause: error },
       );
     }
@@ -392,8 +393,8 @@ export async function createPayment(
       return paymentWithProviderData;
     }
 
-    // pending -> approved/rejected is not a valid transition. Route those
-    // results through the trusted intermediate "processing" state instead.
+    // pending -> approved/rejected não é uma transição válida. Encaminha esses
+    // resultados pelo estado intermediário confiável "processing".
     if (result.status === 'approved' || result.status === 'rejected') {
       await transitionPaymentStatus(paymentId, 'processing');
     }
@@ -406,7 +407,7 @@ export async function createPayment(
       throw new AppError(
         409,
         'PAYMENT_PROVIDER_TRANSACTION_CONFLICT',
-        'The payment provider returned a transaction that is already recorded.',
+        'O provedor de pagamento retornou uma transação que já está registrada.',
         { cause: error },
       );
     }
@@ -423,7 +424,7 @@ export async function getPaymentById(id: string): Promise<PaymentDto> {
   const payment = await PaymentModel.findById(id).exec();
 
   if (payment === null) {
-    throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.');
+    throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Pagamento não encontrado.');
   }
 
   return toPaymentDto(payment);
@@ -440,8 +441,9 @@ export async function listPaymentsByOrderId(
 }
 
 /**
- * Trusted backend-only transition entry point. There is intentionally no HTTP
- * route that calls this function, so clients cannot approve payments.
+ * Ponto de entrada confiável, exclusivo do backend, para transições. Não existe
+ * intencionalmente nenhuma rota HTTP que chame esta função, para que clientes
+ * não possam aprovar pagamentos.
  */
 export async function transitionPaymentStatus(
   paymentId: string,
@@ -451,14 +453,14 @@ export async function transitionPaymentStatus(
   const payment = await PaymentModel.findById(paymentId).exec();
 
   if (payment === null) {
-    throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.');
+    throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Pagamento não encontrado.');
   }
 
   if (!canTransitionPaymentStatus(payment.status, nextStatus)) {
     throw new AppError(
       409,
       'INVALID_PAYMENT_TRANSITION',
-      `Payment cannot transition from "${payment.status}" to "${nextStatus}".`,
+      `O pagamento não pode transitar de "${payment.status}" para "${nextStatus}".`,
     );
   }
 
@@ -470,7 +472,7 @@ export async function transitionPaymentStatus(
     update.providerTransactionId = options.providerTransactionId;
   }
 
-  // Guard against concurrent transitions using the status we validated.
+  // Protege contra transições concorrentes usando o status que foi validado.
   const updated = await PaymentModel.findOneAndUpdate(
     { _id: payment._id, status: payment.status },
     { $set: update },
@@ -481,7 +483,7 @@ export async function transitionPaymentStatus(
     throw new AppError(
       409,
       'PAYMENT_STATE_CHANGED',
-      'Payment status changed before the transition could be applied.',
+      'O status do pagamento mudou antes que a transição pudesse ser aplicada.',
     );
   }
 

@@ -91,7 +91,7 @@ describe('documentation endpoints', () => {
       .expect('Content-Type', /html/)
       .expect(200);
 
-    expect(response.text).toContain('PixelMarket API Docs');
+    expect(response.text).toContain('Documentação da API do PixelMarket');
   });
 });
 
@@ -150,7 +150,7 @@ describe('error handling', () => {
 
     expect(body.error).toEqual({
       code: 'INVALID_JSON',
-      message: 'Request body contains invalid JSON.',
+      message: 'O corpo da requisição contém JSON inválido.',
     });
   });
 });

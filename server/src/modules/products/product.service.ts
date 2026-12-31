@@ -43,7 +43,7 @@ export async function getActiveProductById(id: string): Promise<ProductDto> {
   const product = await ProductModel.findOne({ _id: id, isActive: true }).exec();
 
   if (product === null) {
-    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.');
+    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Produto não encontrado.');
   }
 
   return toProductDto(product);

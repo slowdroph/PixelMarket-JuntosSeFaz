@@ -60,7 +60,7 @@ describe('MockPaymentProvider', () => {
         provider: 'juntos-se-faz',
         juntosSeFazTimeoutMs: 10_000,
       }),
-    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN is required/);
+    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN é obrigatório/);
 
     expect(() =>
       createPaymentProvider({
@@ -68,6 +68,6 @@ describe('MockPaymentProvider', () => {
         juntosSeFazApiToken: '   ',
         juntosSeFazTimeoutMs: 10_000,
       }),
-    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN is required/);
+    ).toThrow(/JUNTOS_SEFAZ_API_TOKEN é obrigatório/);
   });
 });

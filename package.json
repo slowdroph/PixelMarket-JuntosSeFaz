@@ -2,7 +2,7 @@
   "name": "pixelmarket",
   "version": "0.1.0",
   "private": true,
-  "description": "PixelMarket digital products e-commerce monorepo",
+  "description": "Monorepo do e-commerce de produtos digitais PixelMarket",
   "workspaces": [
     "client",
     "server"
