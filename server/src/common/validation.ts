@@ -15,7 +15,7 @@ export const idParamsSchema = z.object({
 export function parseWithSchema<T>(
   schema: z.ZodType<T>,
   input: unknown,
-  source: 'body' | 'params' = 'body',
+  source: 'body' | 'params' | 'query' = 'body',
 ): T {
   const result = schema.safeParse(input);
 

@@ -85,6 +85,15 @@ export const orderSchema = z
 
 export const orderResponseSchema = z.object({ data: orderSchema }).strict();
 
+export const publicOrderSchema = orderSchema.omit({
+  customerName: true,
+  customerEmail: true,
+});
+
+export const publicOrderResponseSchema = z
+  .object({ data: publicOrderSchema })
+  .strict();
+
 export const paymentStatusSchema = z.enum([
   'pending',
   'processing',
@@ -110,6 +119,10 @@ export const paymentSchema = z
 
 export const paymentResponseSchema = z
   .object({ data: paymentSchema })
+  .strict();
+
+export const paymentListResponseSchema = z
+  .object({ data: z.array(paymentSchema) })
   .strict();
 
 export const openApiDocumentSchema = z.object({

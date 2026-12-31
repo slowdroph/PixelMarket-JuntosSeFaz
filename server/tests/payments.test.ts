@@ -16,6 +16,7 @@ import {
   errorResponseSchema,
   orderResponseSchema,
   parseBody,
+  paymentListResponseSchema,
   paymentResponseSchema,
 } from './api-schemas.js';
 import { createTestProduct } from './helpers.js';
@@ -213,6 +214,57 @@ describe('POST /api/payments', () => {
     expect(secondPayment.id).not.toBe(firstPayment.id);
     expect(secondPayment.status).toBe('pending');
     expect(await PaymentModel.countDocuments()).toBe(2);
+  });
+});
+
+describe('GET /api/payments?orderId=', () => {
+  it('lists payment attempts for one order, newest first', async () => {
+    const order = await createOrderForPayment(1200, 1);
+    const firstPayment = await createPendingPayment(order.id);
+    await transitionPaymentStatus(firstPayment.id, 'failed');
+    const secondPayment = await createPendingPayment(order.id);
+
+    const response = await request(app)
+      .get('/api/payments')
+      .query({ orderId: order.id })
+      .expect(200);
+    const body = parseBody(paymentListResponseSchema, response);
+
+    expect(body.data).toHaveLength(2);
+    expect(body.data[0]?.id).toBe(secondPayment.id);
+    expect(body.data[1]?.id).toBe(firstPayment.id);
+    expect(body.data.every((payment) => payment.orderId === order.id)).toBe(
+      true,
+    );
+  });
+
+  it('returns an empty list when the order has no payments', async () => {
+    const order = await createOrderForPayment();
+
+    const response = await request(app)
+      .get('/api/payments')
+      .query({ orderId: order.id })
+      .expect(200);
+    const body = parseBody(paymentListResponseSchema, response);
+
+    expect(body.data).toEqual([]);
+  });
+
+  it('validates the required orderId query parameter', async () => {
+    const missingResponse = await request(app).get('/api/payments').expect(400);
+    const missingBody = parseBody(errorResponseSchema, missingResponse);
+
+    expect(missingBody.error.code).toBe('VALIDATION_ERROR');
+    expect(missingBody.error.details?.[0]?.path).toBe('query.orderId');
+
+    const invalidResponse = await request(app)
+      .get('/api/payments')
+      .query({ orderId: 'not-an-object-id' })
+      .expect(400);
+    const invalidBody = parseBody(errorResponseSchema, invalidResponse);
+
+    expect(invalidBody.error.code).toBe('VALIDATION_ERROR');
+    expect(invalidBody.error.details?.[0]?.path).toBe('query.orderId');
   });
 });
 

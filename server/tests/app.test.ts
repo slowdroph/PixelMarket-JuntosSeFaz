@@ -95,6 +95,40 @@ describe('documentation endpoints', () => {
   });
 });
 
+describe('CORS configuration', () => {
+  it('allows the configured storefront origin for preflight and API requests', async () => {
+    const preflight = await request(app)
+      .options('/api/orders')
+      .set('Origin', env.CORS_ORIGIN)
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type')
+      .expect(204);
+
+    expect(preflight.headers['access-control-allow-origin']).toBe(
+      env.CORS_ORIGIN,
+    );
+    expect(preflight.headers['access-control-allow-methods']).toContain('POST');
+
+    const response = await request(app)
+      .get('/api/products')
+      .set('Origin', env.CORS_ORIGIN)
+      .expect(200);
+
+    expect(response.headers['access-control-allow-origin']).toBe(
+      env.CORS_ORIGIN,
+    );
+  });
+
+  it('does not grant access to unconfigured origins', async () => {
+    const response = await request(app)
+      .get('/api/products')
+      .set('Origin', 'https://not-the-storefront.example')
+      .expect(200);
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
 describe('error handling', () => {
   it('returns a consistent error response for unknown routes', async () => {
     const response = await request(app)

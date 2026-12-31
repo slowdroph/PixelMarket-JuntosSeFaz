@@ -1,7 +1,14 @@
 import { Router } from 'express';
 import { idParamsSchema, parseWithSchema } from '../../common/validation.js';
-import { createPaymentSchema } from './payment.schemas.js';
-import { createPayment, getPaymentById } from './payment.service.js';
+import {
+  createPaymentSchema,
+  listPaymentsQuerySchema,
+} from './payment.schemas.js';
+import {
+  createPayment,
+  getPaymentById,
+  listPaymentsByOrderId,
+} from './payment.service.js';
 
 export const paymentsRouter = Router();
 
@@ -12,6 +19,17 @@ paymentsRouter.post('/', async (request, response) => {
   const payment = await createPayment(input);
 
   response.status(201).json({ data: payment });
+});
+
+paymentsRouter.get('/', async (request, response) => {
+  const { orderId } = parseWithSchema(
+    listPaymentsQuerySchema,
+    request.query,
+    'query',
+  );
+  const payments = await listPaymentsByOrderId(orderId);
+
+  response.status(200).json({ data: payments });
 });
 
 paymentsRouter.get('/:id', async (request, response) => {

@@ -7,6 +7,7 @@ import {
   errorResponseSchema,
   orderResponseSchema,
   parseBody,
+  publicOrderResponseSchema,
 } from './api-schemas.js';
 import { createTestProduct } from './helpers.js';
 
@@ -173,7 +174,7 @@ describe('POST /api/orders', () => {
 });
 
 describe('GET /api/orders/:id', () => {
-  it('returns a persisted order', async () => {
+  it('returns the public status view of a persisted order without customer PII', async () => {
     const product = await createTestProduct({ price: 3200 });
     const createResponse = await request(app)
       .post('/api/orders')
@@ -184,9 +185,21 @@ describe('GET /api/orders/:id', () => {
     const response = await request(app)
       .get(`/api/orders/${created.data.id}`)
       .expect(200);
-    const body = parseBody(orderResponseSchema, response);
+    const body = parseBody(publicOrderResponseSchema, response);
 
-    expect(body.data).toEqual(created.data);
+    expect(body.data).toEqual({
+      id: created.data.id,
+      productId: created.data.productId,
+      quantity: created.data.quantity,
+      unitPrice: created.data.unitPrice,
+      totalAmount: created.data.totalAmount,
+      currency: created.data.currency,
+      status: created.data.status,
+      createdAt: created.data.createdAt,
+      updatedAt: created.data.updatedAt,
+    });
+    expect(response.body).not.toHaveProperty('data.customerName');
+    expect(response.body).not.toHaveProperty('data.customerEmail');
   });
 
   it('returns 400 for an invalid order identifier', async () => {

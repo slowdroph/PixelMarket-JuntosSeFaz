@@ -18,6 +18,12 @@ const envSchema = z.object({
       /^mongodb(\+srv)?:\/\/\S+$/,
       'Must be a MongoDB connection string starting with mongodb:// or mongodb+srv://',
     ),
+  CORS_ORIGIN: z
+    .string()
+    .trim()
+    .default('http://localhost:5173')
+    .pipe(z.url({ error: 'Must be a valid URL.' }))
+    .transform((value) => value.replace(/\/+$/, '')),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

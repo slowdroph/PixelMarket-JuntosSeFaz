@@ -55,6 +55,18 @@ const orderExample = {
   updatedAt: '2026-01-01T12:05:00.000Z',
 };
 
+const publicOrderExample = {
+  id: orderExample.id,
+  productId: orderExample.productId,
+  quantity: orderExample.quantity,
+  unitPrice: orderExample.unitPrice,
+  totalAmount: orderExample.totalAmount,
+  currency: orderExample.currency,
+  status: orderExample.status,
+  createdAt: orderExample.createdAt,
+  updatedAt: orderExample.updatedAt,
+};
+
 const paymentExample = {
   id: '64b7f0c2a1b2c3d4e5f6071a',
   orderId: '64b7f0c2a1b2c3d4e5f60719',
@@ -85,7 +97,7 @@ export const openApiDocument = {
     title: 'PixelMarket API',
     version: '0.1.0',
     description:
-      'REST API for the PixelMarket digital products storefront. Stage 2 covers products, single-product orders and pending payment intents. No authentication is implemented yet, and there is no public endpoint for changing payment status.',
+      'REST API for the PixelMarket digital products storefront. Covers products, single-product orders and pending payment intents, including payment lookup by order for the order status page. No authentication is implemented yet, and there is no public endpoint for changing payment status.',
   },
   servers: [
     {
@@ -244,17 +256,18 @@ export const openApiDocument = {
     '/api/orders/{id}': {
       get: {
         tags: ['Orders'],
-        summary: 'Get an order',
-        description: 'Returns one persisted order by its identifier.',
+        summary: 'Get a public order status',
+        description:
+          'Returns the public status view of one persisted order by its identifier. Customer name and email are intentionally omitted because this endpoint backs the public order status page.',
         operationId: 'getOrderById',
         parameters: [{ $ref: '#/components/parameters/IdParameter' }],
         responses: {
           '200': {
-            description: 'The requested order.',
+            description: 'The public order status view.',
             content: {
               'application/json': {
-                schema: { $ref: '#/components/schemas/OrderResponse' },
-                example: { data: orderExample },
+                schema: { $ref: '#/components/schemas/PublicOrderResponse' },
+                example: { data: publicOrderExample },
               },
             },
           },
@@ -265,6 +278,41 @@ export const openApiDocument = {
       },
     },
     '/api/payments': {
+      get: {
+        tags: ['Payments'],
+        summary: 'List payments for an order',
+        description:
+          'Returns payment attempts for one order, newest first. Used by the public order status page to retrieve payment state. Returns an empty array when the order has no payments yet. Payment status cannot be changed through this endpoint.',
+        operationId: 'listPaymentsByOrder',
+        parameters: [
+          {
+            name: 'orderId',
+            in: 'query',
+            required: true,
+            description: 'Order identifier whose payments should be returned.',
+            schema: {
+              type: 'string',
+              pattern: '^[0-9a-fA-F]{24}$',
+            },
+            example: '64b7f0c2a1b2c3d4e5f60719',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Payment attempts for the order, newest first.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/PaymentListResponse' },
+                example: { data: [paymentExample] },
+              },
+            },
+          },
+          '400': errorResponse(
+            'The orderId query parameter is missing or is not a valid ObjectId.',
+          ),
+          '500': errorResponse('Unexpected server error.'),
+        },
+      },
       post: {
         tags: ['Payments'],
         summary: 'Create a pending payment',
@@ -555,6 +603,51 @@ export const openApiDocument = {
           data: { $ref: '#/components/schemas/Order' },
         },
       },
+      PublicOrder: {
+        type: 'object',
+        additionalProperties: false,
+        description:
+          'Public order status view. Customer contact fields are intentionally excluded.',
+        required: [
+          'id',
+          'productId',
+          'quantity',
+          'unitPrice',
+          'totalAmount',
+          'currency',
+          'status',
+          'createdAt',
+          'updatedAt',
+        ],
+        properties: {
+          id: { type: 'string', pattern: '^[0-9a-f]{24}$' },
+          productId: { type: 'string', pattern: '^[0-9a-f]{24}$' },
+          quantity: { type: 'integer', minimum: 1, maximum: 1000 },
+          unitPrice: {
+            type: 'integer',
+            minimum: 0,
+            description:
+              'Product price in cents, captured when the order is created.',
+          },
+          totalAmount: {
+            type: 'integer',
+            minimum: 0,
+            description: 'unitPrice multiplied by quantity, in cents.',
+          },
+          currency: { type: 'string', pattern: '^[A-Z]{3}$' },
+          status: { type: 'string', enum: ['pending'] },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      PublicOrderResponse: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['data'],
+        properties: {
+          data: { $ref: '#/components/schemas/PublicOrder' },
+        },
+      },
       CreatePaymentRequest: {
         type: 'object',
         additionalProperties: false,
@@ -627,6 +720,17 @@ export const openApiDocument = {
         required: ['data'],
         properties: {
           data: { $ref: '#/components/schemas/Payment' },
+        },
+      },
+      PaymentListResponse: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['data'],
+        properties: {
+          data: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Payment' },
+          },
         },
       },
     },

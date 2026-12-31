@@ -105,6 +105,16 @@ export async function getPaymentById(id: string): Promise<PaymentDto> {
   return toPaymentDto(payment);
 }
 
+export async function listPaymentsByOrderId(
+  orderId: string,
+): Promise<PaymentDto[]> {
+  const payments = await PaymentModel.find({ order: orderId })
+    .sort({ createdAt: -1, _id: -1 })
+    .exec();
+
+  return payments.map(toPaymentDto);
+}
+
 /**
  * Trusted backend-only transition entry point. There is intentionally no HTTP
  * route that calls this function, so clients cannot approve payments.

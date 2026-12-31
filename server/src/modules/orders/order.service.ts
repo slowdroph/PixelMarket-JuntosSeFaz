@@ -21,11 +21,30 @@ export interface OrderDto {
   updatedAt: string;
 }
 
+export type PublicOrderDto = Omit<
+  OrderDto,
+  'customerName' | 'customerEmail'
+>;
+
 export function toOrderDto(order: OrderDocument): OrderDto {
   return {
     id: order._id.toString(),
     customerName: order.customerName,
     customerEmail: order.customerEmail,
+    productId: order.product.toString(),
+    quantity: order.quantity,
+    unitPrice: order.unitPrice,
+    totalAmount: order.totalAmount,
+    currency: order.currency,
+    status: order.status,
+    createdAt: order.createdAt.toISOString(),
+    updatedAt: order.updatedAt.toISOString(),
+  };
+}
+
+export function toPublicOrderDto(order: OrderDocument): PublicOrderDto {
+  return {
+    id: order._id.toString(),
     productId: order.product.toString(),
     quantity: order.quantity,
     unitPrice: order.unitPrice,
@@ -77,12 +96,13 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDto> {
   return toOrderDto(order);
 }
 
-export async function getOrderById(id: string): Promise<OrderDto> {
+export async function getOrderById(id: string): Promise<PublicOrderDto> {
   const order = await OrderModel.findById(id).exec();
 
   if (order === null) {
     throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
   }
 
-  return toOrderDto(order);
+  // The order status endpoint is public and must not expose customer PII.
+  return toPublicOrderDto(order);
 }
