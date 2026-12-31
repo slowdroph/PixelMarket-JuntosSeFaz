@@ -1,14 +1,36 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import {
+  errorHandler,
+  notFoundHandler,
+} from './common/middleware/error-handler.js';
+import { openApiDocument } from './docs/openapi.js';
+import { healthRouter } from './modules/health/health.routes.js';
+import { ordersRouter } from './modules/orders/order.routes.js';
+import { paymentsRouter } from './modules/payments/payment.routes.js';
+import { productsRouter } from './modules/products/product.routes.js';
 
 export const app = express();
 
 app.disable('x-powered-by');
 app.use(express.json());
 
-app.get('/api/health', (_request, response) => {
-  response.status(200).json({
-    status: 'ok',
-    service: 'pixelmarket-api',
-    timestamp: new Date().toISOString(),
-  });
+app.get('/api/openapi.json', (_request, response) => {
+  response.status(200).json(openApiDocument);
 });
+
+app.use(
+  '/api/docs',
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDocument, {
+    customSiteTitle: 'PixelMarket API Docs',
+  }),
+);
+
+app.use('/api/health', healthRouter);
+app.use('/api/products', productsRouter);
+app.use('/api/orders', ordersRouter);
+app.use('/api/payments', paymentsRouter);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
